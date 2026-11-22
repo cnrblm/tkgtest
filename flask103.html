@@ -1,0 +1,858 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flask 103</title>
+<meta name="description" content="Yazılım Kalite Güvencesi ve Testi dersi için Flask 103: PUT ve DELETE ile testleri, url_for, statik dosyalar, şablon kalıtımı, formla kayıt ekleme ve form testleri.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#F6F7F9;
+  --surface:#FFFFFF;
+  --ink:#1A2130;
+  --muted:#586274;
+  --line:#DDE1E8;
+  --accent:#B8430F;
+  --accent-soft:#FBEDE6;
+  --code-bg:#1C2331;
+  --code-ink:#E6E9EF;
+  --code-dim:#8B95A7;
+  --ok:#1E7A4C;
+  --ok-soft:#E4F3EA;
+  --warn-soft:#FFF4DB;
+  --warn-ink:#7A5200;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#12161E; --surface:#1A1F29; --ink:#E7EAF0; --muted:#9AA3B3; --line:#2C3340;
+    --accent:#F08A5D; --accent-soft:#2E2019; --code-bg:#0C1017; --code-ink:#E6E9EF; --code-dim:#7D8799;
+    --ok:#5CC48E; --ok-soft:#17291F; --warn-soft:#2C2412; --warn-ink:#E8C06A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12161E; --surface:#1A1F29; --ink:#E7EAF0; --muted:#9AA3B3; --line:#2C3340;
+  --accent:#F08A5D; --accent-soft:#2E2019; --code-bg:#0C1017; --code-ink:#E6E9EF; --code-dim:#7D8799;
+  --ok:#5CC48E; --ok-soft:#17291F; --warn-soft:#2C2412; --warn-ink:#E8C06A;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.6;padding-inline:20px;padding-block:0 64px}
+a{color:var(--accent);text-underline-offset:2px}
+.home-btn{position:fixed;top:16px;left:16px;z-index:50;display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.1);transition:border-color .15s ease,color .15s ease}
+.home-btn:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:480px){.home-btn{top:10px;left:10px;padding:7px 11px;font-size:12px}}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+header.top{max-width:1080px;margin:0 auto;padding-block:48px 28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+.course{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+.lede{max-width:62ch;color:var(--muted);margin:0;font-size:17.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-size:14px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14.5px}
+nav.toc p{margin:0 0 10px;font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t;display:grid;gap:2px}
+nav.toc li{counter-increment:t}
+nav.toc a{display:flex;gap:10px;padding:6px 8px;border-radius:6px;color:var(--ink);text-decoration:none}
+nav.toc a::before{content:counter(t);font-family:var(--mono);font-size:12.5px;color:var(--muted);min-width:1.4em;padding-top:1px}
+nav.toc a:hover{background:var(--surface)}
+nav.toc a.done::before{content:"✓";color:var(--ok)}
+
+main{min-width:0}
+section.step{padding-block:8px 36px;border-bottom:1px solid var(--line);margin-bottom:36px;scroll-margin-top:24px}
+section.step:last-of-type{border-bottom:0}
+.step-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.num{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:500;flex:none}
+h2{font-size:25px;line-height:1.25;margin:0;text-wrap:balance}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:10px 0;max-width:68ch}
+.time{font-size:13.5px;color:var(--muted);margin:0 0 14px}
+ul.plain,ol.plain{padding-left:1.25em;margin:10px 0;max-width:68ch}
+ul.plain li,ol.plain li{margin:5px 0}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+
+.cmd{position:relative;margin:12px 0 16px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;overflow:hidden}
+.cmd pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.65}
+.cmd .c{color:var(--code-dim)}
+.cmd .v{color:#F5B38F}
+.cmd-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 8px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12.5px;color:var(--code-dim);font-family:var(--mono)}
+.copy{font:500 12.5px var(--sans);color:var(--code-ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:4px 10px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.out{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:-6px 0 16px;padding:12px 16px;font-family:var(--mono);font-size:13.5px;color:var(--muted);overflow-x:auto;white-space:pre}
+.out::before{content:"Beklenen çıktı";display:block;font-family:var(--sans);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;color:var(--muted)}
+
+.note{border-radius:8px;padding:12px 16px;margin:14px 0;max-width:72ch;font-size:15.5px}
+.note.tip{background:var(--ok-soft)}
+.note.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.note.warn a{color:inherit}
+.note b{font-weight:600}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 0;flex-wrap:wrap}
+.tabs button{font:500 14.5px var(--sans);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{padding-top:6px}
+
+.you{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 36px}
+.you h2{font-size:18px;margin:0 0 4px}
+.you p{margin:0 0 14px;color:var(--muted);font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fields label{display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
+.fields input{font:15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+
+.check{display:grid;gap:8px;margin:12px 0}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;max-width:68ch}
+.check input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+
+details.err{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:10px 0}
+details.err summary{cursor:pointer;padding:12px 16px;font-family:var(--mono);font-size:14px;list-style:none}
+details.err summary::-webkit-details-marker{display:none}
+details.err summary::before{content:"+";display:inline-block;width:1.2em;color:var(--accent)}
+details.err[open] summary::before{content:"–"}
+details.err .body{padding:0 16px 12px}
+
+table.levels{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+.tbl{overflow-x:auto}
+table.levels th,table.levels td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.levels th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500;white-space:nowrap}
+.tag.opt{background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+
+footer{max-width:1080px;margin:24px auto 0;color:var(--muted);font-size:14px}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:0}
+  nav.toc{position:static;margin-bottom:28px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}
+  .fields{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+<style>nav.toc a.active{background:var(--surface);color:var(--accent);font-weight:500}</style>
+</head>
+<body>
+<a class="home-btn" href="index.html">← Ana sayfa</a>
+<header class="top">
+  <p class="course">Yazılım Kalite Güvencesi ve Testi · 10. hafta</p>
+  <h1>Flask 103: PUT, DELETE, form ve şablon kalıtımı</h1>
+  <p class="lede">Flask 102'nin kütüphane uygulamasını tamamlıyoruz. Önce API'ye güncelleme ve silme (<b>PUT</b>, <b>DELETE</b>) ekleyip test ediyoruz. Sonra sayfaları güzelleştiriyoruz: adresleri <b>url_for</b> ile üretmek, bir <b>CSS</b> dosyası, bütün sayfaların paylaştığı bir <b>ana şablon</b> ve tarayıcıdan kitap eklemek için bir <b>form</b>. Her adımın testi de var. Örnekleri sırayla kendi bilgisayarınızda çalıştırın.</p>
+  <div class="meta"><span>Süre: <b>1 saat 45 dakika, bölüm bölüm</b></span><span>Gerekenler: <b>Flask 102'deki flask-deneme klasörü, Postman</b></span></div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Bölümler">
+    <p>Bölümler</p>
+    <ol id="toc">
+      <li><a href="#kaldik">Nerede kalmıştık?</a></li>
+      <li><a href="#put-delete">PUT ve DELETE</a></li>
+      <li><a href="#put-delete-test">PUT ve DELETE'i test etmek</a></li>
+      <li><a href="#url-for">url_for</a></li>
+      <li><a href="#static">Statik dosyalar: CSS</a></li>
+      <li><a href="#kalitim">Şablon kalıtımı</a></li>
+      <li><a href="#form">Formla kitap ekleme</a></li>
+      <li><a href="#sayfa-test">Sayfaları ve formu test etmek</a></li>
+      <li><a href="#hatalar">Sık hatalar</a></li>
+      <li><a href="#deneyin">Kendinizi deneyin</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section class="step" id="kaldik">
+      <div class="step-head"><span class="num">01</span><h2>Nerede kalmıştık?</h2></div>
+      <p class="time">5 dakika</p>
+      <p>Flask 102'nin sonunda <code>flask-deneme</code> klasöründe şunlar vardı: kitapları SQLite'ta saklayan <code>app.py</code>, <code>templates/</code> içinde üç şablon ve iki test dosyası (<code>test_app.py</code>, <code>test_sayfalar.py</code>). Aynı klasörde devam ediyoruz. Dosyalarınız elinizde değilse aşağıdan alın; şablonlar Flask 102'nin 3. bölümünde.</p>
+      <details class="err"><summary>app.py (Flask 102'nin sonundaki hâli)</summary><div class="body"><div class="cmd"><div class="cmd-bar">app.py<button class="copy" type="button">Kopyala</button></div><pre>import os
+import sqlite3
+
+from flask import Flask, render_template, request
+
+app = Flask(__name__)
+app.json.ensure_ascii = False
+app.json.sort_keys = False
+app.config["VERITABANI"] = "kutuphane.db"
+
+BASLANGIC_KITAPLARI = [
+    ("Kürk Mantolu Madonna", "Sabahattin Ali", 1943),
+    ("Tutunamayanlar", "Oğuz Atay", 1972),
+    ("Kuyucaklı Yusuf", "Sabahattin Ali", 1937),
+]
+
+
+def baglan():
+    baglanti = sqlite3.connect(app.config["VERITABANI"])
+    baglanti.row_factory = sqlite3.Row
+    return baglanti
+
+
+def verileri_sifirla():
+    baglanti = baglan()
+    baglanti.execute("DROP TABLE IF EXISTS kitaplar")
+    baglanti.execute(
+        "CREATE TABLE kitaplar"
+        " (id INTEGER PRIMARY KEY, baslik TEXT, yazar TEXT, yil INTEGER)"
+    )
+    for kitap in BASLANGIC_KITAPLARI:
+        baglanti.execute(
+            "INSERT INTO kitaplar (baslik, yazar, yil) VALUES (?, ?, ?)", kitap
+        )
+    baglanti.commit()
+    baglanti.close()
+
+
+def tum_kitaplar():
+    baglanti = baglan()
+    satirlar = baglanti.execute("SELECT * FROM kitaplar ORDER BY id").fetchall()
+    baglanti.close()
+    sonuc = []
+    for satir in satirlar:
+        sonuc.append(dict(satir))
+    return sonuc
+
+
+def kitap_bul(kitap_id):
+    baglanti = baglan()
+    satir = baglanti.execute(
+        "SELECT * FROM kitaplar WHERE id = ?", (kitap_id,)
+    ).fetchone()
+    baglanti.close()
+    if satir is None:
+        return None
+    return dict(satir)
+
+
+@app.get("/kitaplar")
+def kitap_listesi():
+    return tum_kitaplar()
+
+
+@app.get("/kitaplar/&lt;int:kitap_id&gt;")
+def kitap_getir(kitap_id):
+    kitap = kitap_bul(kitap_id)
+    if kitap is None:
+        return {"hata": "kitap bulunamadı"}, 404
+    return kitap
+
+
+@app.post("/kitaplar")
+def kitap_ekle():
+    veri = request.get_json(silent=True)
+    if not veri or not veri.get("baslik"):
+        return {"hata": "baslik zorunlu"}, 400
+    baglanti = baglan()
+    imlec = baglanti.execute(
+        "INSERT INTO kitaplar (baslik, yazar, yil) VALUES (?, ?, ?)",
+        (veri["baslik"], veri.get("yazar", ""), veri.get("yil")),
+    )
+    baglanti.commit()
+    yeni_id = imlec.lastrowid
+    baglanti.close()
+    return kitap_bul(yeni_id), 201
+
+
+@app.get("/")
+def ana_sayfa():
+    return render_template("kitaplar.html", kitaplar=tum_kitaplar())
+
+
+@app.get("/kitap/&lt;int:kitap_id&gt;")
+def kitap_sayfasi(kitap_id):
+    kitap = kitap_bul(kitap_id)
+    if kitap is None:
+        return render_template("bulunamadi.html"), 404
+    return render_template("kitap.html", kitap=kitap)
+
+
+if __name__ == "__main__":
+    if not os.path.exists(app.config["VERITABANI"]):
+        verileri_sifirla()
+    app.run(debug=True)</pre></div></div></details>
+      <details class="err"><summary>test_app.py (Flask 102'nin sonundaki hâli)</summary><div class="body"><div class="cmd"><div class="cmd-bar">test_app.py<button class="copy" type="button">Kopyala</button></div><pre>from app import app, verileri_sifirla
+
+app.config["VERITABANI"] = "test.db"
+verileri_sifirla()
+
+
+def test_kitap_listesi():
+    client = app.test_client()
+    yanit = client.get("/kitaplar")
+    assert yanit.status_code == 200
+    assert yanit.get_json()[1]["baslik"] == "Tutunamayanlar"
+
+
+def test_olmayan_kitap_404():
+    client = app.test_client()
+    yanit = client.get("/kitaplar/99")
+    assert yanit.status_code == 404
+
+
+def test_kitap_ekle():
+    client = app.test_client()
+    kitap = {"baslik": "Beyaz Kale", "yazar": "Orhan Pamuk", "yil": 1985}
+    yanit = client.post("/kitaplar", json=kitap)
+    assert yanit.status_code == 201
+    kitap_id = yanit.get_json()["id"]
+    assert client.get(f"/kitaplar/{kitap_id}").get_json()["baslik"] == "Beyaz Kale"
+
+
+def test_ana_sayfa():
+    client = app.test_client()
+    html = client.get("/").get_data(as_text=True)
+    assert "Tutunamayanlar" in html</pre></div></div></details>
+      <p>Testlerdeki kuralı hatırlayalım: test dosyasının başındaki iki satır <code>test.db</code>'yi bir kez kurar; <b>veriyi değiştiren test kendi kitabını ekler ve POST'un döndürdüğü <code>id</code>'yi kullanır.</b> Bu hafta güncelleme ve silme geldiği için bu kural daha da önemli: bir test başlangıç kitaplarından birini silerse, onu okuyan başka bir test kalır.</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pytest -q</pre></div>
+      <div class="out">8 passed</div>
+    </section>
+
+    <section class="step" id="put-delete">
+      <div class="step-head"><span class="num">02</span><h2>PUT ve DELETE</h2></div>
+      <p class="time">15 dakika</p>
+      <p>Flask 101'de dört metottan ikisini kullanmıştık. Şimdi diğer ikisini ekliyoruz. Bir kaydın oluşturulması, okunması, güncellenmesi ve silinmesine kısaca <b>CRUD</b> denir:</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Metot</th><th>Adres</th><th>Ne yapar?</th><th>Başarılı</th><th>Hatalı</th></tr></thead>
+        <tbody>
+          <tr><td><code>GET</code></td><td><code>/kitaplar/2</code></td><td>Okur</td><td>200</td><td>404 kitap yok</td></tr>
+          <tr><td><code>POST</code></td><td><code>/kitaplar</code></td><td>Ekler</td><td>201</td><td>400 başlık yok</td></tr>
+          <tr><td><code>PUT</code></td><td><code>/kitaplar/2</code></td><td>Kitabın bütün alanlarını yenileriyle değiştirir</td><td>200</td><td>404 kitap yok, 400 başlık yok</td></tr>
+          <tr><td><code>DELETE</code></td><td><code>/kitaplar/2</code></td><td>Siler</td><td>200</td><td>404 kitap yok</td></tr>
+        </tbody>
+      </table></div>
+      <p><code>app.py</code>'de <code>@app.get("/")</code> satırının üstüne ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">app.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>@app.put("/kitaplar/&lt;int:kitap_id&gt;")
+def kitap_guncelle(kitap_id):
+    if kitap_bul(kitap_id) is None:
+        return {"hata": "kitap bulunamadı"}, 404
+    veri = request.get_json(silent=True)
+    if not veri or not veri.get("baslik"):
+        return {"hata": "baslik zorunlu"}, 400
+    baglanti = baglan()
+    baglanti.execute(
+        "UPDATE kitaplar SET baslik = ?, yazar = ?, yil = ? WHERE id = ?",
+        (veri["baslik"], veri.get("yazar", ""), veri.get("yil"), kitap_id),
+    )
+    baglanti.commit()
+    baglanti.close()
+    return kitap_bul(kitap_id)
+
+
+@app.delete("/kitaplar/&lt;int:kitap_id&gt;")
+def kitap_sil(kitap_id):
+    if kitap_bul(kitap_id) is None:
+        return {"hata": "kitap bulunamadı"}, 404
+    baglanti = baglan()
+    baglanti.execute("DELETE FROM kitaplar WHERE id = ?", (kitap_id,))
+    baglanti.commit()
+    baglanti.close()
+    return {"mesaj": "kitap silindi"}</pre></div>
+      <ul class="plain">
+        <li>İkisi de önce kitabın var olup olmadığına bakar; yoksa 404. Var olmayan bir kaydı güncellemek ya da silmek bir hatadır.</li>
+        <li>PUT, POST'taki başlık kontrolünün aynısını yapar: başlıksız güncelleme 400.</li>
+        <li><code>UPDATE</code> ve <code>DELETE</code> SQL'lerinde de değerler <code>?</code> ile verilir; <code>commit()</code> olmadan değişiklik kaydedilmez.</li>
+      </ul>
+      <p>Sunucuyu başlatın. Postman'de metodu <b>PUT</b>, adresi <code>http://127.0.0.1:5000/kitaplar/2</code> yapın; gövdeye (Body → raw → JSON) kitabın yeni hâlini yazın:</p>
+      <div class="cmd"><div class="cmd-bar">Postman → Body → raw → JSON<button class="copy" type="button">Kopyala</button></div><pre>{"baslik": "Tutunamayanlar", "yazar": "Oğuz Atay", "yil": 1971}</pre></div>
+      <div class="out">Status: 200 OK
+
+{
+  "id": 2,
+  "baslik": "Tutunamayanlar",
+  "yazar": "Oğuz Atay",
+  "yil": 1971
+}</div>
+      <p>Aynı isteği <code>/kitaplar/99</code>'a gönderin: <code>404</code>, <code>{"hata": "kitap bulunamadı"}</code>. Gövdeden <code>baslik</code>'i çıkarıp <code>/kitaplar/2</code>'ye gönderin: <code>400</code>, <code>{"hata": "baslik zorunlu"}</code>.</p>
+      <p>Şimdi metodu <b>DELETE</b>, adresi <code>http://127.0.0.1:5000/kitaplar/1</code> yapın (gövde gerekmez):</p>
+      <div class="out">Status: 200 OK
+
+{
+  "mesaj": "kitap silindi"
+}</div>
+      <p>Aynı isteği bir kez daha gönderin: kitap artık yok, cevap <code>404</code>. Sunucuyu kapatıp açsanız da silinen kitap geri gelmez; veri <code>kutuphane.db</code>'de.</p>
+    </section>
+
+    <section class="step" id="put-delete-test">
+      <div class="step-head"><span class="num">03</span><h2>PUT ve DELETE'i test etmek</h2></div>
+      <p class="time">15 dakika</p>
+      <p>Her test önce <b>kendi kitabını</b> ekliyor, sonra onu güncelliyor ya da siliyor. Başlangıç kitaplarına dokunulmadığı için diğer testler etkilenmez. <code>test_app.py</code>'nin sonuna ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">test_app.py (sona ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_kitap_guncelle():
+    client = app.test_client()
+    yanit = client.post("/kitaplar", json={"baslik": "Eski Başlık"})
+    kitap_id = yanit.get_json()["id"]
+    yeni = {"baslik": "Yeni Başlık", "yazar": "Ayşe", "yil": 2001}
+    yanit = client.put(f"/kitaplar/{kitap_id}", json=yeni)
+    assert yanit.status_code == 200
+    assert client.get(f"/kitaplar/{kitap_id}").get_json()["baslik"] == "Yeni Başlık"
+
+
+def test_basliksiz_guncelleme_400():
+    client = app.test_client()
+    yanit = client.post("/kitaplar", json={"baslik": "Bir Kitap"})
+    kitap_id = yanit.get_json()["id"]
+    yanit = client.put(f"/kitaplar/{kitap_id}", json={"yazar": "Ayşe"})
+    assert yanit.status_code == 400
+    assert client.get(f"/kitaplar/{kitap_id}").get_json()["baslik"] == "Bir Kitap"
+
+
+def test_olmayan_kitabi_guncellemek_404():
+    client = app.test_client()
+    yanit = client.put("/kitaplar/9999", json={"baslik": "Yok"})
+    assert yanit.status_code == 404
+
+
+def test_kitap_sil():
+    client = app.test_client()
+    yanit = client.post("/kitaplar", json={"baslik": "Silinecek"})
+    kitap_id = yanit.get_json()["id"]
+    yanit = client.delete(f"/kitaplar/{kitap_id}")
+    assert yanit.status_code == 200
+    assert client.get(f"/kitaplar/{kitap_id}").status_code == 404
+
+
+def test_olmayan_kitabi_silmek_404():
+    client = app.test_client()
+    yanit = client.delete("/kitaplar/9999")
+    assert yanit.status_code == 404</pre></div>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pytest test_app.py -v</pre></div>
+      <div class="out">test_app.py::test_kitap_listesi PASSED                                   [ 11%]
+test_app.py::test_olmayan_kitap_404 PASSED                               [ 22%]
+test_app.py::test_kitap_ekle PASSED                                      [ 33%]
+test_app.py::test_ana_sayfa PASSED                                       [ 44%]
+test_app.py::test_kitap_guncelle PASSED                                  [ 55%]
+test_app.py::test_basliksiz_guncelleme_400 PASSED                        [ 66%]
+test_app.py::test_olmayan_kitabi_guncellemek_404 PASSED                  [ 77%]
+test_app.py::test_kitap_sil PASSED                                       [ 88%]
+test_app.py::test_olmayan_kitabi_silmek_404 PASSED                       [100%]
+
+============================== 9 passed ==============================</div>
+      <ul class="plain">
+        <li><b>Yanıta değil kayda bakın.</b> DELETE'in 200 döndürmesi kitabın silindiğini göstermez; <code>test_kitap_sil</code> ardından <code>GET</code> ile 404 aldığını kontrol ediyor. Silme satırı hiç çalışmasa da 200 dönebilirdi.</li>
+        <li><code>test_basliksiz_guncelleme_400</code> yalnızca 400'e bakmıyor; kitabın eski başlığının <b>bozulmadığını</b> da kontrol ediyor. Hatalı istek, veriye dokunmamalı.</li>
+        <li>Olmayan kitap için 9999 gibi büyük bir numara kullanılıyor; testler kitap eklediği için 99 bir gün gerçekten var olabilir.</li>
+      </ul>
+    </section>
+
+    <section class="step" id="url-for">
+      <div class="step-head"><span class="num">04</span><h2>url_for: adresleri elle yazmamak</h2></div>
+      <p class="time">10 dakika</p>
+      <p>Şablonlarda adresler elle yazılı: <code>href="/kitap/{{ kitap.id }}"</code>. Bir gün adres <code>/kitaplar/sayfa/2</code> olursa bütün şablonları tek tek bulup değiştirmek gerekir; birini unutursanız o bağlantı 404 verir. <code>url_for</code> adresi route'un <b>fonksiyon adından</b> üretir. Adres değişse de fonksiyon adı aynı kaldıkça bağlantılar doğru kalır.</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Şablonda</th><th>Üretilen adres</th></tr></thead>
+        <tbody>
+          <tr><td><code>{{ url_for('ana_sayfa') }}</code></td><td><code>/</code></td></tr>
+          <tr><td><code>{{ url_for('kitap_sayfasi', kitap_id=2) }}</code></td><td><code>/kitap/2</code></td></tr>
+        </tbody>
+      </table></div>
+      <p><code>templates/kitaplar.html</code>'deki bağlantıyı şöyle değiştirin:</p>
+      <div class="cmd"><div class="cmd-bar">templates/kitaplar.html<button class="copy" type="button">Kopyala</button></div><pre>&lt;!doctype html&gt;
+&lt;html lang="tr"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;title&gt;Kütüphane&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;h1&gt;Kitaplar&lt;/h1&gt;
+  &lt;ul&gt;
+    {% for kitap in kitaplar %}
+    &lt;li&gt;&lt;a href="{{ url_for('kitap_sayfasi', kitap_id=kitap.id) }}"&gt;{{ kitap.baslik }}&lt;/a&gt; ({{ kitap.yazar }})&lt;/li&gt;
+    {% else %}
+    &lt;li&gt;Henüz kitap yok.&lt;/li&gt;
+    {% endfor %}
+  &lt;/ul&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></div>
+      <p><code>kitap.html</code> ve <code>bulunamadi.html</code>'deki <code>href="/"</code>'yi de <code>href="{{ url_for('ana_sayfa') }}"</code> yapın. Sayfanın kaynağında adresler aynı görünür (<code>/kitap/1</code>, <code>/</code>); değişen, onları kimin ürettiği. Testler değişmeden geçer:</p>
+      <div class="out">13 passed</div>
+    </section>
+
+    <section class="step" id="static">
+      <div class="step-head"><span class="num">05</span><h2>Statik dosyalar: CSS</h2></div>
+      <p class="time">10 dakika</p>
+      <p>CSS, resim ve JavaScript gibi hiç değişmeyen dosyalara <b>statik dosya</b> denir. Flask onları <code>static</code> klasöründen olduğu gibi sunar. <code>flask-deneme</code> içinde <code>static</code> klasörü açıp bir stil dosyası koyun:</p>
+      <div class="cmd"><div class="cmd-bar">static/stil.css<button class="copy" type="button">Kopyala</button></div><pre>body {
+  font-family: sans-serif;
+  max-width: 40rem;
+  margin: 2rem auto;
+  padding: 0 1rem;
+}
+
+nav a {
+  margin-right: 1rem;
+}
+
+.hata {
+  color: #b00020;
+}</pre></div>
+      <p>Dosya artık <code>http://127.0.0.1:5000/static/stil.css</code> adresinde. Sayfaların bu dosyayı kullanması için her şablonun <code>&lt;head&gt;</code> bölümüne şu satırı ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">kitaplar.html, kitap.html ve bulunamadi.html (&lt;head&gt; içine)<button class="copy" type="button">Kopyala</button></div><pre>  &lt;link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}"&gt;</pre></div>
+      <p><code>url_for('static', filename='stil.css')</code> → <code>/static/stil.css</code>. Tarayıcıda sayfayı yenileyin: yazı tipi ve kenar boşlukları değişir.</p>
+      <div class="note warn"><b>Aynı satırı üç dosyaya ekledik.</b> Dördüncü bir sayfa olsa ona da eklemeyi unutmamak gerekir. Bir menü eklemek isteseydik onu da üç kez yazacaktık. Bir sonraki bölüm bu tekrarı kaldırıyor.</div>
+    </section>
+
+    <section class="step" id="kalitim">
+      <div class="step-head"><span class="num">06</span><h2>Şablon kalıtımı: ortak iskelet</h2></div>
+      <p class="time">15 dakika</p>
+      <p>Bütün sayfalarda aynı olan kısmı (<code>&lt;head&gt;</code>, CSS bağlantısı, menü) <b>bir kez</b>, bir ana şablona yazarız. Her sayfa bu iskeleti alır ve yalnızca kendine özgü kısmı doldurur. <code>templates/base.html</code> dosyasını oluşturun:</p>
+      <div class="cmd"><div class="cmd-bar">templates/base.html<button class="copy" type="button">Kopyala</button></div><pre>&lt;!doctype html&gt;
+&lt;html lang="tr"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;title&gt;{% block baslik %}Kütüphane{% endblock %}&lt;/title&gt;
+  &lt;link rel="stylesheet" href="{{ url_for('static', filename='stil.css') }}"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;nav&gt;
+    &lt;a href="{{ url_for('ana_sayfa') }}"&gt;Bütün kitaplar&lt;/a&gt;
+  &lt;/nav&gt;
+  &lt;main&gt;
+    {% block icerik %}{% endblock %}
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</pre></div>
+      <p><code>{% block icerik %}{% endblock %}</code> bir boşluk bırakır: “sayfaya özgü içerik buraya gelecek”. <code>{% block baslik %}Kütüphane{% endblock %}</code> ise bir varsayılanla gelir; sayfa isterse değiştirir. Şimdi üç şablonun <b>tamamını</b> şunlarla değiştirin:</p>
+      <div class="cmd"><div class="cmd-bar">templates/kitaplar.html<button class="copy" type="button">Kopyala</button></div><pre>{% extends "base.html" %}
+
+{% block icerik %}
+&lt;h1&gt;Kitaplar&lt;/h1&gt;
+&lt;ul&gt;
+  {% for kitap in kitaplar %}
+  &lt;li&gt;&lt;a href="{{ url_for('kitap_sayfasi', kitap_id=kitap.id) }}"&gt;{{ kitap.baslik }}&lt;/a&gt; ({{ kitap.yazar }})&lt;/li&gt;
+  {% else %}
+  &lt;li&gt;Henüz kitap yok.&lt;/li&gt;
+  {% endfor %}
+&lt;/ul&gt;
+{% endblock %}</pre></div>
+      <div class="cmd"><div class="cmd-bar">templates/kitap.html<button class="copy" type="button">Kopyala</button></div><pre>{% extends "base.html" %}
+
+{% block baslik %}{{ kitap.baslik }}{% endblock %}
+
+{% block icerik %}
+&lt;h1&gt;{{ kitap.baslik }}&lt;/h1&gt;
+&lt;p&gt;Yazar: {{ kitap.yazar }}&lt;/p&gt;
+{% if kitap.yil %}
+&lt;p&gt;Yıl: {{ kitap.yil }}&lt;/p&gt;
+{% endif %}
+{% endblock %}</pre></div>
+      <div class="cmd"><div class="cmd-bar">templates/bulunamadi.html<button class="copy" type="button">Kopyala</button></div><pre>{% extends "base.html" %}
+
+{% block baslik %}Bulunamadı{% endblock %}
+
+{% block icerik %}
+&lt;h1&gt;Kitap bulunamadı&lt;/h1&gt;
+{% endblock %}</pre></div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Şablonda</th><th>Anlamı</th></tr></thead>
+        <tbody>
+          <tr><td><code>{% extends "base.html" %}</code></td><td>Bu sayfa <code>base.html</code>'in iskeletini kullanır. Dosyanın ilk satırı olmalı.</td></tr>
+          <tr><td><code>{% block icerik %}</code> … <code>{% endblock %}</code></td><td>Ana şablondaki aynı adlı boşluğu bu içerikle doldur.</td></tr>
+          <tr><td><code>{% if kitap.yil %}</code> … <code>{% endif %}</code></td><td>Yılı olmayan kitaplarda “Yıl: None” yazmasın diye. Python'daki <code>if</code> gibi, <code>endif</code> ile kapanır.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Çocuk şablonlarda artık <code>&lt;html&gt;</code>, <code>&lt;head&gt;</code> ya da CSS satırı yok; hepsi <code>base.html</code>'den geliyor. Ana sayfanın kaynağı:</p>
+      <div class="out">&lt;!doctype html&gt;
+&lt;html lang="tr"&gt;
+&lt;head&gt;
+  &lt;meta charset="utf-8"&gt;
+  &lt;title&gt;Kütüphane&lt;/title&gt;
+  &lt;link rel="stylesheet" href="/static/stil.css"&gt;
+&lt;/head&gt;
+&lt;body&gt;
+  &lt;nav&gt;
+    &lt;a href="/"&gt;Bütün kitaplar&lt;/a&gt;
+  &lt;/nav&gt;
+  &lt;main&gt;
+    
+&lt;h1&gt;Kitaplar&lt;/h1&gt;
+&lt;ul&gt;
+  
+  &lt;li&gt;&lt;a href="/kitap/1"&gt;Kürk Mantolu Madonna&lt;/a&gt; (Sabahattin Ali)&lt;/li&gt;
+  
+  &lt;li&gt;&lt;a href="/kitap/2"&gt;Tutunamayanlar&lt;/a&gt; (Oğuz Atay)&lt;/li&gt;
+  
+  &lt;li&gt;&lt;a href="/kitap/3"&gt;Kuyucaklı Yusuf&lt;/a&gt; (Sabahattin Ali)&lt;/li&gt;
+  
+&lt;/ul&gt;
+
+  &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</div>
+      <p>Menüye bir bağlantı eklemek ya da CSS dosyasının adını değiştirmek artık tek bir dosyada, <code>base.html</code>'de yapılır. Testler yine değişmeden geçer (<code>13 passed</code>): kalıtım sayfanın içeriğini değil, nasıl üretildiğini değiştirdi.</p>
+    </section>
+
+    <section class="step" id="form">
+      <div class="step-head"><span class="num">07</span><h2>Formla kitap ekleme</h2></div>
+      <p class="time">20 dakika</p>
+      <p>Şimdiye kadar kitapları Postman ile ekledik. Kullanıcılar ise tarayıcıdan, bir <b>form</b> doldurarak ekler. Form, verisini JSON olarak değil, <b>form verisi</b> olarak gönderir; Flask onu <code>request.form</code> ile okur.</p>
+      <p>Önce formun sayfası. <code>templates/yeni.html</code>:</p>
+      <div class="cmd"><div class="cmd-bar">templates/yeni.html<button class="copy" type="button">Kopyala</button></div><pre>{% extends "base.html" %}
+
+{% block baslik %}Kitap ekle{% endblock %}
+
+{% block icerik %}
+&lt;h1&gt;Kitap ekle&lt;/h1&gt;
+{% if hata %}
+&lt;p class="hata"&gt;{{ hata }}&lt;/p&gt;
+{% endif %}
+&lt;form method="post" action="{{ url_for('yeni_kitap_kaydet') }}"&gt;
+  &lt;p&gt;&lt;label&gt;Başlık &lt;input name="baslik"&gt;&lt;/label&gt;&lt;/p&gt;
+  &lt;p&gt;&lt;label&gt;Yazar &lt;input name="yazar" value="{{ yazar }}"&gt;&lt;/label&gt;&lt;/p&gt;
+  &lt;button type="submit"&gt;Kaydet&lt;/button&gt;
+&lt;/form&gt;
+{% endblock %}</pre></div>
+      <ul class="plain">
+        <li><code>method="post"</code>: form gönderilince POST isteği yapılır; <code>action</code> isteğin gideceği adres.</li>
+        <li>Her <code>&lt;input&gt;</code>'un <code>name</code>'i, Python'da okunacak alanın adıdır: <code>request.form.get("baslik")</code>.</li>
+        <li><code>{% if hata %}</code>: hata mesajı yalnızca verilmişse gösterilir. <code>value="{{ yazar }}"</code> hatalı gönderimde kullanıcının yazdığı yazarı kutuda tutar; her şeyi baştan yazmak zorunda kalmaz.</li>
+      </ul>
+      <p><code>app.py</code>'nin ilk satırını <code>from flask import Flask, redirect, render_template, request, url_for</code> yapın ve <code>if __name__</code> satırının üstüne iki route ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">app.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>@app.get("/yeni")
+def yeni_kitap_formu():
+    return render_template("yeni.html")
+
+
+@app.post("/yeni")
+def yeni_kitap_kaydet():
+    baslik = request.form.get("baslik", "").strip()
+    yazar = request.form.get("yazar", "").strip()
+    if not baslik:
+        return render_template("yeni.html", hata="Başlık zorunlu.", yazar=yazar), 400
+    baglanti = baglan()
+    imlec = baglanti.execute(
+        "INSERT INTO kitaplar (baslik, yazar) VALUES (?, ?)", (baslik, yazar)
+    )
+    baglanti.commit()
+    yeni_id = imlec.lastrowid
+    baglanti.close()
+    return redirect(url_for("kitap_sayfasi", kitap_id=yeni_id))</pre></div>
+      <ul class="plain">
+        <li>Aynı adres (<code>/yeni</code>), iki metot: GET boş formu gösterir, POST formu kaydeder.</li>
+        <li><code>.strip()</code> baştaki ve sondaki boşlukları siler; yalnızca boşluk yazılmış başlık da “boş” sayılır.</li>
+        <li>Başlık boşsa form <b>400</b> ile ve hata mesajıyla yeniden gösterilir.</li>
+        <li>Kayıt başarılıysa yeni kitabın sayfasına <b>yönlendirilir</b> (<code>redirect</code>). Bu, yanıt kodu 302 olan ve tarayıcıya “şu adrese git” diyen bir yanıttır. Böylece kullanıcı sayfayı yenilerse form ikinci kez gönderilmez.</li>
+      </ul>
+      <p>Son olarak <code>base.html</code>'deki menüye forma giden bir bağlantı ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">templates/base.html (&lt;nav&gt; içine)<button class="copy" type="button">Kopyala</button></div><pre>    &lt;a href="{{ url_for('yeni_kitap_formu') }}"&gt;Kitap ekle&lt;/a&gt;</pre></div>
+      <p>Bağlantı yalnızca <code>base.html</code>'e eklendi ama bütün sayfaların menüsünde görünür; kalıtımın kazancı bu. Tarayıcıda <b>Kitap ekle</b>'ye tıklayın, “Huzur” yazıp kaydedin. Tarayıcı kitabın sayfasına gider. Arka planda olan:</p>
+      <div class="out">302 302 FOUND
+Location: /kitap/4</div>
+      <p>Başlığı boş bırakıp kaydederseniz form “Başlık zorunlu.” mesajıyla geri gelir ve yazdığınız yazar kutuda durur.</p>
+    </section>
+
+    <section class="step" id="sayfa-test">
+      <div class="step-head"><span class="num">08</span><h2>Sayfaları ve formu test etmek</h2></div>
+      <p class="time">15 dakika</p>
+      <p>Test istemcisi formu da gönderebilir: <code>json=</code> yerine <code>data=</code> yazılır. <code>test_sayfalar.py</code>'nin sonuna ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">test_sayfalar.py (sona ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_sayfalar_ortak_iskeleti_kullanir():
+    client = app.test_client()
+    for adres in ["/", "/kitap/2", "/yeni"]:
+        html = client.get(adres).get_data(as_text=True)
+        assert "Kitap ekle&lt;/a&gt;" in html
+        assert "/static/stil.css" in html
+
+
+def test_stil_dosyasi_sunuluyor():
+    client = app.test_client()
+    yanit = client.get("/static/stil.css")
+    assert yanit.status_code == 200
+    assert yanit.content_type.startswith("text/css")
+
+
+def test_form_sayfasi():
+    client = app.test_client()
+    yanit = client.get("/yeni")
+    assert yanit.status_code == 200
+    assert '&lt;input name="baslik"&gt;' in yanit.get_data(as_text=True)
+
+
+def test_formla_kitap_ekle():
+    client = app.test_client()
+    form = {"baslik": "Saatleri Ayarlama Enstitüsü", "yazar": "Tanpınar"}
+    yanit = client.post("/yeni", data=form)
+    assert yanit.status_code == 302
+    assert yanit.headers["Location"].startswith("/kitap/")
+
+
+def test_formdan_sonra_kitap_sayfasi_acilir():
+    client = app.test_client()
+    form = {"baslik": "Huzur", "yazar": "Tanpınar"}
+    yanit = client.post("/yeni", data=form, follow_redirects=True)
+    assert yanit.status_code == 200
+    assert "&lt;h1&gt;Huzur&lt;/h1&gt;" in yanit.get_data(as_text=True)
+
+
+def test_basliksiz_form_400():
+    client = app.test_client()
+    yanit = client.post("/yeni", data={"baslik": "", "yazar": "Tanpınar"})
+    assert yanit.status_code == 400
+    html = yanit.get_data(as_text=True)
+    assert "Başlık zorunlu." in html
+    assert 'value="Tanpınar"' in html</pre></div>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pytest -v</pre></div>
+      <div class="out">test_app.py::test_kitap_listesi PASSED                                   [  5%]
+test_app.py::test_olmayan_kitap_404 PASSED                               [ 10%]
+test_app.py::test_kitap_ekle PASSED                                      [ 15%]
+test_app.py::test_ana_sayfa PASSED                                       [ 21%]
+test_app.py::test_kitap_guncelle PASSED                                  [ 26%]
+test_app.py::test_basliksiz_guncelleme_400 PASSED                        [ 31%]
+test_app.py::test_olmayan_kitabi_guncellemek_404 PASSED                  [ 36%]
+test_app.py::test_kitap_sil PASSED                                       [ 42%]
+test_app.py::test_olmayan_kitabi_silmek_404 PASSED                       [ 47%]
+test_sayfalar.py::test_ana_sayfa_kitaplari_listeler PASSED               [ 52%]
+test_sayfalar.py::test_kitap_sayfasi PASSED                              [ 57%]
+test_sayfalar.py::test_olmayan_kitap_sayfasi_404 PASSED                  [ 63%]
+test_sayfalar.py::test_basliktaki_html_kacislanir PASSED                 [ 68%]
+test_sayfalar.py::test_sayfalar_ortak_iskeleti_kullanir PASSED           [ 73%]
+test_sayfalar.py::test_stil_dosyasi_sunuluyor PASSED                     [ 78%]
+test_sayfalar.py::test_form_sayfasi PASSED                               [ 84%]
+test_sayfalar.py::test_formla_kitap_ekle PASSED                          [ 89%]
+test_sayfalar.py::test_formdan_sonra_kitap_sayfasi_acilir PASSED         [ 94%]
+test_sayfalar.py::test_basliksiz_form_400 PASSED                         [100%]
+
+============================== 19 passed ==============================</div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Test</th><th>Neyi yakalar?</th></tr></thead>
+        <tbody>
+          <tr><td><code>test_sayfalar_ortak_iskeleti_kullanir</code></td><td>Bir sayfada <code>{% extends %}</code> unutulursa ya da <code>base.html</code>'den CSS satırı silinirse. Üç sayfayı bir <code>for</code> döngüsüyle tek testte deniyor.</td></tr>
+          <tr><td><code>test_stil_dosyasi_sunuluyor</code></td><td>CSS dosyası yanlış klasöre konmuşsa (404) ya da yanlış türle sunuluyorsa.</td></tr>
+          <tr><td><code>test_formla_kitap_ekle</code></td><td>Kayıttan sonra yönlendirme yapılmıyorsa ya da yanlış yere yapılıyorsa. <code>Location</code>, yönlendirilen adres.</td></tr>
+          <tr><td><code>test_formdan_sonra_kitap_sayfasi_acilir</code></td><td><code>follow_redirects=True</code> yönlendirmeyi tarayıcı gibi izler; kitap gerçekten kaydedilip sayfası açılıyor mu?</td></tr>
+          <tr><td><code>test_basliksiz_form_400</code></td><td>Boş başlık kabul ediliyorsa, hata mesajı gösterilmiyorsa ya da kullanıcının yazdığı kayboluyorsa.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note tip"><b>Denedik:</b> DELETE'in silme satırını, PUT'un başlık güncellemesini, yönlendirmenin adresini, <code>value="{{ yazar }}"</code>'ı, CSS satırını ve <code>{% extends %}</code>'i tek tek bozduğumuzda bu testlerden en az biri kaldı.</div>
+    </section>
+
+    <section class="step" id="hatalar">
+      <div class="step-head"><span class="num">09</span><h2>Sık karşılaşılan hatalar</h2></div>
+      <p class="time">Başvuru bölümü</p>
+      <details class="err"><summary>werkzeug.routing.exceptions.BuildError: Could not build url for endpoint 'yeni_kitap_formu'</summary><div class="body"><p><code>url_for</code>'a verilen ad bir route fonksiyonunun adı değil. Adres (<code>/yeni</code>) değil, fonksiyon adı (<code>yeni_kitap_formu</code>) yazılır; yazımı ve fonksiyonun gerçekten var olduğunu kontrol edin. Menüye bağlantıyı route'u yazmadan eklerseniz bu hatayı alırsınız.</p></div></details>
+      <details class="err"><summary>CSS yüklenmiyor, sayfa düz görünüyor</summary><div class="body"><p>Klasörün adı tam olarak <code>static</code> mı ve <code>app.py</code> ile aynı yerde mi? <code>http://127.0.0.1:5000/static/stil.css</code> adresini doğrudan açın; 404 alıyorsanız dosya yanlış yerde. Açılıyorsa tarayıcı eski dosyayı hatırlıyor olabilir: <kbd>Ctrl</kbd>+<kbd>F5</kbd>.</p></div></details>
+      <details class="err"><summary>Sayfa boş geliyor ya da yalnızca menü görünüyor</summary><div class="body"><p>Çocuk şablondaki <code>{% block %}</code>'un adı <code>base.html</code>'dekiyle aynı mı? <code>{% block icerik %}</code> yerine <code>{% block içerik %}</code> yazılırsa içerik hiçbir boşluğa yerleşmez.</p></div></details>
+      <details class="err"><summary>jinja2.exceptions.TemplateSyntaxError: Unexpected end of template</summary><div class="body"><p>Bir <code>{% block %}</code>, <code>{% for %}</code> ya da <code>{% if %}</code> kapatılmamış: <code>{% endblock %}</code>, <code>{% endfor %}</code>, <code>{% endif %}</code> eksik.</p></div></details>
+      <details class="err"><summary>400 Bad Request: The browser (or proxy) sent a request that this server could not understand</summary><div class="body"><p><code>request.form["baslik"]</code> köşeli parantezle okunmuş ve formda o ad yok. Formdaki <code>name</code> ile Python'daki adı karşılaştırın; <code>request.form.get("baslik", "")</code> alan yoksa hata vermek yerine boş metin döndürür.</p></div></details>
+      <details class="err"><summary>Formu gönderince 405 Method Not Allowed</summary><div class="body"><p>Formun <code>method="post"</code>'u eksik (varsayılan GET) ya da <code>/yeni</code> için <code>@app.post</code> route'u yok.</p></div></details>
+      <details class="err"><summary>Bir test tek başına geçiyor, hepsiyle birlikte kalıyor</summary><div class="body"><p>Başka bir test bu testin güvendiği veriyi değiştiriyor. Veriyi değiştiren testler başlangıç kitaplarına dokunmamalı; kendi kitabını ekleyip onunla çalışmalı (<a href="#put-delete-test">3. bölüm</a>).</p></div></details>
+    </section>
+
+    <section class="step" id="deneyin">
+      <div class="step-head"><span class="num">10</span><h2>Kendinizi deneyin</h2></div>
+      <p class="time">İsteğe bağlı, 15'er dakika</p>
+      <div class="note tip"><b>Repoya alıştırma eklenmedi.</b> Aşağıdakiler projenizde de işinize yarayacak iki küçük ekleme.</div>
+
+      <h3>1. Formda yıl alanı: önce test, sonra kod</h3>
+      <p>Forma isteğe bağlı bir <b>Yıl</b> alanı ekleyin. Kural: boş bırakılabilir; yazılmışsa 1 veya daha büyük bir tam sayı olmalı, değilse form 400 ve “Yıl pozitif bir sayı olmalı.” mesajıyla geri gelir. Önce testleri yazın ve kırmızı olduklarını görün. Formdan gelen her değer <b>metindir</b>: <code>"1949"</code>, <code>1949</code> değil.</p>
+      <details class="err"><summary>Çözümü göster</summary><div class="body"><div class="cmd"><div class="cmd-bar">test_yil.py<button class="copy" type="button">Kopyala</button></div><pre>import pytest
+
+from app import app, verileri_sifirla
+
+app.config["VERITABANI"] = "test.db"
+verileri_sifirla()
+
+
+@pytest.mark.parametrize("yil", ["0", "-5", "abc"], ids=["sifir", "negatif", "harf"])
+def test_gecersiz_yil_400(yil):
+    client = app.test_client()
+    yanit = client.post("/yeni", data={"baslik": "Huzur", "yazar": "", "yil": yil})
+    assert yanit.status_code == 400
+    assert "Yıl pozitif bir sayı olmalı." in yanit.get_data(as_text=True)
+
+
+def test_yilla_kitap_ekle():
+    client = app.test_client()
+    form = {"baslik": "Huzur", "yazar": "Tanpınar", "yil": "1949"}
+    yanit = client.post("/yeni", data=form, follow_redirects=True)
+    assert "Yıl: 1949" in yanit.get_data(as_text=True)
+
+
+def test_yilsiz_kitap_ekle():
+    client = app.test_client()
+    yanit = client.post("/yeni", data={"baslik": "Huzur", "yazar": "", "yil": ""})
+    assert yanit.status_code == 302</pre></div><p><code>yeni.html</code>'e yazar satırının altına:</p><div class="cmd"><div class="cmd-bar">templates/yeni.html (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>  &lt;p&gt;&lt;label&gt;Yıl &lt;input name="yil"&gt;&lt;/label&gt;&lt;/p&gt;</pre></div><p><code>yeni_kitap_kaydet</code>'in yeni hâli:</p><div class="cmd"><div class="cmd-bar">app.py (yeni_kitap_kaydet)<button class="copy" type="button">Kopyala</button></div><pre>def yeni_kitap_kaydet():
+    baslik = request.form.get("baslik", "").strip()
+    yazar = request.form.get("yazar", "").strip()
+    yil = request.form.get("yil", "").strip()
+    if not baslik:
+        return render_template("yeni.html", hata="Başlık zorunlu.", yazar=yazar), 400
+    if yil != "" and (not yil.isdigit() or int(yil) &lt; 1):
+        hata = "Yıl pozitif bir sayı olmalı."
+        return render_template("yeni.html", hata=hata, yazar=yazar), 400
+    baglanti = baglan()
+    imlec = baglanti.execute(
+        "INSERT INTO kitaplar (baslik, yazar, yil) VALUES (?, ?, ?)",
+        (baslik, yazar, int(yil) if yil else None),
+    )
+    baglanti.commit()
+    yeni_id = imlec.lastrowid
+    baglanti.close()
+    return redirect(url_for("kitap_sayfasi", kitap_id=yeni_id))</pre></div><p><code>yil.isdigit()</code> metnin yalnızca rakamlardan oluşup oluşmadığına bakar: <code>"abc"</code> ve <code>"-5"</code> için <code>False</code>. <code>int(yil) if yil else None</code>: yıl yazılmışsa sayıya çevir, yazılmamışsa boş bırak.</p><div class="out">5 passed</div></div></details>
+
+      <h3>2. Kitap sayfasına “Sil” düğmesi</h3>
+      <p>HTML formları yalnızca GET ve POST gönderebilir, DELETE gönderemez. Bu yüzden tarayıcıdan silmek için ayrı bir POST adresi kullanılır: <code>/kitap/2/sil</code>. Kitap sayfasına bir “Sil” düğmesi ekleyin; basılınca kitap silinsin ve ana sayfaya dönülsün. Önce testi yazın.</p>
+      <details class="err"><summary>Çözümü göster</summary><div class="body"><div class="cmd"><div class="cmd-bar">test_sil.py<button class="copy" type="button">Kopyala</button></div><pre>from app import app, verileri_sifirla
+
+app.config["VERITABANI"] = "test.db"
+verileri_sifirla()
+
+
+def test_sil_dugmesi():
+    client = app.test_client()
+    yanit = client.post("/yeni", data={"baslik": "Silinecek", "yazar": ""})
+    adres = yanit.headers["Location"]
+    assert "/sil" in client.get(adres).get_data(as_text=True)
+    yanit = client.post(adres + "/sil")
+    assert yanit.status_code == 302
+    assert client.get(adres).status_code == 404</pre></div><div class="cmd"><div class="cmd-bar">templates/kitap.html<button class="copy" type="button">Kopyala</button></div><pre>{% extends "base.html" %}
+
+{% block baslik %}{{ kitap.baslik }}{% endblock %}
+
+{% block icerik %}
+&lt;h1&gt;{{ kitap.baslik }}&lt;/h1&gt;
+&lt;p&gt;Yazar: {{ kitap.yazar }}&lt;/p&gt;
+{% if kitap.yil %}
+&lt;p&gt;Yıl: {{ kitap.yil }}&lt;/p&gt;
+{% endif %}
+&lt;form method="post" action="{{ url_for('kitap_sayfasindan_sil', kitap_id=kitap.id) }}"&gt;
+  &lt;button type="submit"&gt;Sil&lt;/button&gt;
+&lt;/form&gt;
+{% endblock %}</pre></div><div class="cmd"><div class="cmd-bar">app.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>@app.post("/kitap/&lt;int:kitap_id&gt;/sil")
+def kitap_sayfasindan_sil(kitap_id):
+    baglanti = baglan()
+    baglanti.execute("DELETE FROM kitaplar WHERE id = ?", (kitap_id,))
+    baglanti.commit()
+    baglanti.close()
+    return redirect(url_for("ana_sayfa"))</pre></div><div class="out">1 passed</div><p>Test, düğmenin sayfada olduğunu, basılınca yönlendirildiğini ve kitabın gerçekten silindiğini (404) kontrol ediyor.</p></div></details>
+    </section>
+
+  </main>
+</div>
+
+<footer>Yazılım Kalite Güvencesi ve Testi · Flask 103. Örneklerin tamamı Flask 3.1, Jinja2 3.1, Python ile gelen SQLite, pytest 9 ve ruff 0.17 ile çalıştırılarak doğrulanmıştır.</footer>
+
+<script>
+(function(){
+  document.querySelectorAll(".copy").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var pre=btn.closest(".cmd").querySelector("pre");
+      var text=pre.innerText;
+      function done(msg){btn.textContent=msg;setTimeout(function(){btn.textContent="Kopyala"},1600)}
+      function fallback(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);done("Seçildi, Ctrl+C")}
+      try{navigator.clipboard.writeText(text).then(function(){done("Kopyalandı")},fallback)}catch(e){fallback()}
+    });
+  });
+  var links=[].slice.call(document.querySelectorAll('#toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function spy(){
+    var y=window.scrollY+120, cur=0;
+    secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('active',i===cur)});
+  }
+  window.addEventListener('scroll',spy,{passive:true}); spy();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playwright 101</title>
+<meta name="description" content="Yazılım Kalite Güvencesi ve Testi dersi için Playwright 101: gerçek tarayıcıda uçtan uca test, öğeleri bulmak, form doldurmak, expect ve codegen.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#F6F7F9;
+  --surface:#FFFFFF;
+  --ink:#1A2130;
+  --muted:#586274;
+  --line:#DDE1E8;
+  --accent:#B8430F;
+  --accent-soft:#FBEDE6;
+  --code-bg:#1C2331;
+  --code-ink:#E6E9EF;
+  --code-dim:#8B95A7;
+  --ok:#1E7A4C;
+  --ok-soft:#E4F3EA;
+  --warn-soft:#FFF4DB;
+  --warn-ink:#7A5200;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#12161E; --surface:#1A1F29; --ink:#E7EAF0; --muted:#9AA3B3; --line:#2C3340;
+    --accent:#F08A5D; --accent-soft:#2E2019; --code-bg:#0C1017; --code-ink:#E6E9EF; --code-dim:#7D8799;
+    --ok:#5CC48E; --ok-soft:#17291F; --warn-soft:#2C2412; --warn-ink:#E8C06A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12161E; --surface:#1A1F29; --ink:#E7EAF0; --muted:#9AA3B3; --line:#2C3340;
+  --accent:#F08A5D; --accent-soft:#2E2019; --code-bg:#0C1017; --code-ink:#E6E9EF; --code-dim:#7D8799;
+  --ok:#5CC48E; --ok-soft:#17291F; --warn-soft:#2C2412; --warn-ink:#E8C06A;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.6;padding-inline:20px;padding-block:0 64px}
+a{color:var(--accent);text-underline-offset:2px}
+.home-btn{position:fixed;top:16px;left:16px;z-index:50;display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.1);transition:border-color .15s ease,color .15s ease}
+.home-btn:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:480px){.home-btn{top:10px;left:10px;padding:7px 11px;font-size:12px}}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+header.top{max-width:1080px;margin:0 auto;padding-block:48px 28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+.course{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+.lede{max-width:62ch;color:var(--muted);margin:0;font-size:17.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-size:14px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14.5px}
+nav.toc p{margin:0 0 10px;font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t;display:grid;gap:2px}
+nav.toc li{counter-increment:t}
+nav.toc a{display:flex;gap:10px;padding:6px 8px;border-radius:6px;color:var(--ink);text-decoration:none}
+nav.toc a::before{content:counter(t);font-family:var(--mono);font-size:12.5px;color:var(--muted);min-width:1.4em;padding-top:1px}
+nav.toc a:hover{background:var(--surface)}
+nav.toc a.done::before{content:"✓";color:var(--ok)}
+
+main{min-width:0}
+section.step{padding-block:8px 36px;border-bottom:1px solid var(--line);margin-bottom:36px;scroll-margin-top:24px}
+section.step:last-of-type{border-bottom:0}
+.step-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.num{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:500;flex:none}
+h2{font-size:25px;line-height:1.25;margin:0;text-wrap:balance}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:10px 0;max-width:68ch}
+.time{font-size:13.5px;color:var(--muted);margin:0 0 14px}
+ul.plain,ol.plain{padding-left:1.25em;margin:10px 0;max-width:68ch}
+ul.plain li,ol.plain li{margin:5px 0}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+
+.cmd{position:relative;margin:12px 0 16px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;overflow:hidden}
+.cmd pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.65}
+.cmd .c{color:var(--code-dim)}
+.cmd .v{color:#F5B38F}
+.cmd-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 8px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12.5px;color:var(--code-dim);font-family:var(--mono)}
+.copy{font:500 12.5px var(--sans);color:var(--code-ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:4px 10px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.out{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:-6px 0 16px;padding:12px 16px;font-family:var(--mono);font-size:13.5px;color:var(--muted);overflow-x:auto;white-space:pre}
+.out::before{content:"Beklenen çıktı";display:block;font-family:var(--sans);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;color:var(--muted)}
+
+.note{border-radius:8px;padding:12px 16px;margin:14px 0;max-width:72ch;font-size:15.5px}
+.note.tip{background:var(--ok-soft)}
+.note.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.note.warn a{color:inherit}
+.note b{font-weight:600}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 0;flex-wrap:wrap}
+.tabs button{font:500 14.5px var(--sans);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{padding-top:6px}
+
+.you{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 36px}
+.you h2{font-size:18px;margin:0 0 4px}
+.you p{margin:0 0 14px;color:var(--muted);font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fields label{display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
+.fields input{font:15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+
+.check{display:grid;gap:8px;margin:12px 0}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;max-width:68ch}
+.check input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+
+details.err{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:10px 0}
+details.err summary{cursor:pointer;padding:12px 16px;font-family:var(--mono);font-size:14px;list-style:none}
+details.err summary::-webkit-details-marker{display:none}
+details.err summary::before{content:"+";display:inline-block;width:1.2em;color:var(--accent)}
+details.err[open] summary::before{content:"–"}
+details.err .body{padding:0 16px 12px}
+
+table.levels{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+.tbl{overflow-x:auto}
+table.levels th,table.levels td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.levels th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500;white-space:nowrap}
+.tag.opt{background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+
+footer{max-width:1080px;margin:24px auto 0;color:var(--muted);font-size:14px}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:0}
+  nav.toc{position:static;margin-bottom:28px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}
+  .fields{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+<style>nav.toc a.active{background:var(--surface);color:var(--accent);font-weight:500}</style>
+</head>
+<body>
+<a class="home-btn" href="index.html">← Ana sayfa</a>
+<header class="top">
+  <p class="course">Yazılım Kalite Güvencesi ve Testi · 11. hafta</p>
+  <h1>Playwright 101: uçtan uca test</h1>
+  <p class="lede">Şimdiye kadar Flask uygulamasını test istemcisiyle test ettik: istemci isteği gönderdi, gelen HTML'in içinde metin aradık. Bu hafta testleri <b>gerçek bir tarayıcıda</b> çalıştırıyoruz: Playwright sayfayı açar, bağlantılara tıklar, formu doldurur, düğmeye basar ve kullanıcının göreceği şeyi kontrol eder. Örnekleri Flask 103'teki <code>flask-deneme</code> klasöründe sırayla çalıştırın.</p>
+  <div class="meta"><span>Süre: <b>1,5 saat, bölüm bölüm</b></span><span>Gerekenler: <b>Flask 103'teki flask-deneme klasörü</b></span></div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Bölümler">
+    <p>Bölümler</p>
+    <ol id="toc">
+      <li><a href="#neden">Neden gerçek tarayıcı?</a></li>
+      <li><a href="#kurulum">Kurulum</a></li>
+      <li><a href="#sunucu">Uygulama açık olmalı</a></li>
+      <li><a href="#ilk">İlk test</a></li>
+      <li><a href="#bulmak">Öğeleri bulmak</a></li>
+      <li><a href="#form">Formu doldurmak</a></li>
+      <li><a href="#expect">expect ve bekleme</a></li>
+      <li><a href="#codegen">codegen ile kaydetmek</a></li>
+      <li><a href="#gormek">Görerek çalıştırmak</a></li>
+      <li><a href="#hatalar">Sık hatalar</a></li>
+      <li><a href="#deneyin">Kendinizi deneyin</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section class="step" id="neden">
+      <div class="step-head"><span class="num">01</span><h2>Neden gerçek tarayıcı?</h2></div>
+      <p class="time">5 dakika</p>
+      <p>Flask 103'teki form testi <code>client.post("/yeni", data=...)</code> ile formu <b>atlayıp</b> isteği doğrudan gönderiyordu. Formdaki Kaydet düğmesi hiç çalışmasa ya da CSS hiç yüklenmese o test yine geçerdi. Kullanıcı ise sayfayı bir tarayıcıda görür ve düğmeye basar.</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th></th><th>Test istemcisi (Flask 102–103)</th><th>Playwright</th></tr></thead>
+        <tbody>
+          <tr><td>Sunucu açık olmalı mı?</td><td>Hayır, uygulamayı doğrudan çağırır</td><td>Evet, çalışan uygulamaya bağlanır</td></tr>
+          <tr><td>Ne görür?</td><td>Yanıtın HTML metni</td><td>Tarayıcının çizdiği sayfa: düğmeler, etiketler, CSS</td></tr>
+          <tr><td>Kullanıcı gibi davranır mı?</td><td>Hayır, isteği kendisi kurar</td><td>Evet: tıklar, yazar, düğmeye basar</td></tr>
+          <tr><td>Hız</td><td>Çok hızlı</td><td>Daha yavaş (her testte tarayıcı açılır)</td></tr>
+        </tbody>
+      </table></div>
+      <p>Uygulamayı baştan sona, kullanıcının gözünden deneyen teste <b>uçtan uca</b> (end-to-end) test denir; 1. haftadaki <b>sistem testi</b> seviyesindedir. İkisi birlikte kullanılır: kuralların bütün durumları test istemcisiyle, kullanıcının izlediği önemli yollar Playwright'la denenir.</p>
+    </section>
+
+    <section class="step" id="kurulum">
+      <div class="step-head"><span class="num">02</span><h2>Kurulum</h2></div>
+      <p class="time">10 dakika</p>
+      <p>Playwright iki parçadan oluşur: Python paketi ve onun kullanacağı tarayıcı.</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pip install playwright
+python -m playwright install chromium</pre></div>
+      <p>İkinci komut Chromium'u indirir (birkaç yüz MB); bir kez yapılır. Testler bilgisayarınızdaki Chrome'u değil bu tarayıcıyı kullanır; böylece herkeste aynı sürüm çalışır.</p>
+    </section>
+
+    <section class="step" id="sunucu">
+      <div class="step-head"><span class="num">03</span><h2>Uygulama açık olmalı</h2></div>
+      <p class="time">5 dakika</p>
+      <p>Playwright çalışan bir uygulamaya bağlanır. <b>Birinci terminalde</b> uygulamayı her zamanki gibi başlatın ve açık bırakın:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python app.py</pre></div>
+      <p>Testleri <b>ikinci bir terminalde</b> çalıştıracağız (VS Code'da terminal panelindeki <b>+</b> düğmesi).</p>
+      <div class="note tip"><b>Testler gerçek kitap ekler.</b> Formu dolduran test her çalıştığında uygulamanın veritabanına bir kitap ekler. Bu yüzden testler veritabanında önceden hangi kitapların olduğuna güvenmez; yalnızca kendi ekledikleri kitabı kontrol eder.</div>
+    </section>
+
+    <section class="step" id="ilk">
+      <div class="step-head"><span class="num">04</span><h2>İlk test</h2></div>
+      <p class="time">15 dakika</p>
+      <p><code>flask-deneme</code> klasöründe <code>test_tarayici.py</code> dosyasını oluşturun:</p>
+      <div class="cmd"><div class="cmd-bar">test_tarayici.py<button class="copy" type="button">Kopyala</button></div><pre>from playwright.sync_api import expect, sync_playwright
+
+ADRES = "http://127.0.0.1:5000"
+
+
+def test_ana_sayfa():
+    with sync_playwright() as p:
+        tarayici = p.chromium.launch()
+        sayfa = tarayici.new_page()
+        sayfa.goto(ADRES)
+        expect(sayfa).to_have_title("Kütüphane")
+        expect(sayfa.get_by_role("heading", name="Kitaplar")).to_be_visible()
+        tarayici.close()</pre></div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Satır</th><th>Anlamı</th></tr></thead>
+        <tbody>
+          <tr><td><code>with sync_playwright() as p:</code></td><td>Playwright'ı başlatır; blok bitince kapatır.</td></tr>
+          <tr><td><code>tarayici = p.chromium.launch()</code></td><td>Chromium'u açar. Varsayılan olarak <b>görünmez</b> çalışır; ekranda pencere açılmaz.</td></tr>
+          <tr><td><code>sayfa = tarayici.new_page()</code></td><td>Yeni bir sekme açar.</td></tr>
+          <tr><td><code>sayfa.goto(ADRES)</code></td><td>Adrese gider.</td></tr>
+          <tr><td><code>expect(sayfa).to_have_title("Kütüphane")</code></td><td>Sekmenin başlığı “Kütüphane” olmalı (<code>base.html</code>'deki <code>&lt;title&gt;</code>).</td></tr>
+          <tr><td><code>expect(...heading...).to_be_visible()</code></td><td>Sayfada “Kitaplar” başlığı görünüyor olmalı.</td></tr>
+          <tr><td><code>tarayici.close()</code></td><td>Tarayıcıyı kapatır.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Uygulama birinci terminalde açıkken, ikinci terminalde:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pytest test_tarayici.py -v</pre></div>
+      <div class="out">test_tarayici.py::test_ana_sayfa PASSED                                  [100%]
+
+============================== 1 passed ==============================</div>
+      <p>Hiç pencere açılmadı ama gerçek bir tarayıcı sayfayı açtı ve başlığı okudu. Testler yine pytest testleri: <code>test_</code> ile başlayan fonksiyonlar. <code>assert</code> yerine Playwright'ın <code>expect</code>'ini kullanıyoruz (<a href="#expect">7. bölüm</a>).</p>
+    </section>
+
+    <section class="step" id="bulmak">
+      <div class="step-head"><span class="num">05</span><h2>Öğeleri bulmak</h2></div>
+      <p class="time">10 dakika</p>
+      <p>Bir bağlantıya tıklamak için önce onu bulmak gerekir. Playwright'ta öğeler, kullanıcının onları nasıl gördüğüne göre bulunur:</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Yazım</th><th>Neyi bulur?</th></tr></thead>
+        <tbody>
+          <tr><td><code>get_by_role("link", name="Kitap ekle")</code></td><td>Yazısı “Kitap ekle” olan bağlantı</td></tr>
+          <tr><td><code>get_by_role("button", name="Kaydet")</code></td><td>“Kaydet” düğmesi</td></tr>
+          <tr><td><code>get_by_role("heading", name="Kitaplar")</code></td><td>“Kitaplar” başlığı (<code>&lt;h1&gt;</code>)</td></tr>
+          <tr><td><code>get_by_label("Başlık")</code></td><td>Etiketi “Başlık” olan form kutusu</td></tr>
+          <tr><td><code>get_by_text("Başlık zorunlu.")</code></td><td>Bu metnin geçtiği öğe</td></tr>
+        </tbody>
+      </table></div>
+      <p>Menüdeki “Kitap ekle” bağlantısına tıklayınca form sayfası açılmalı. <code>test_tarayici.py</code>'ye ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">test_tarayici.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_kitap_ekle_baglantisi():
+    with sync_playwright() as p:
+        tarayici = p.chromium.launch()
+        sayfa = tarayici.new_page()
+        sayfa.goto(ADRES)
+        sayfa.get_by_role("link", name="Kitap ekle").click()
+        expect(sayfa).to_have_url(ADRES + "/yeni")
+        expect(sayfa.get_by_role("heading", name="Kitap ekle")).to_be_visible()
+        tarayici.close()</pre></div>
+      <div class="note warn"><b>Bulucu tek öğe bulmalı.</b> <code>sayfa.get_by_role("link").click()</code> sayfadaki bütün bağlantılarla eşleşir; Playwright hangisine tıklayacağını bilemez ve testi durdurur. Her zaman <code>name=</code> ile hangisini istediğinizi söyleyin.</div>
+    </section>
+
+    <section class="step" id="form">
+      <div class="step-head"><span class="num">06</span><h2>Formu doldurmak</h2></div>
+      <p class="time">15 dakika</p>
+      <p>Flask 103'teki form testinin tarayıcıdaki hâli. <code>fill</code> kutuya yazar, <code>click</code> tıklar:</p>
+      <div class="cmd"><div class="cmd-bar">test_tarayici.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_formla_kitap_ekle():
+    with sync_playwright() as p:
+        tarayici = p.chromium.launch()
+        sayfa = tarayici.new_page()
+        sayfa.goto(ADRES + "/yeni")
+        sayfa.get_by_label("Başlık").fill("Huzur")
+        sayfa.get_by_label("Yazar").fill("Tanpınar")
+        sayfa.get_by_role("button", name="Kaydet").click()
+        expect(sayfa.get_by_role("heading", name="Huzur")).to_be_visible()
+        expect(sayfa.get_by_text("Yazar: Tanpınar")).to_be_visible()
+        tarayici.close()
+
+
+def test_basliksiz_form_hata_gosterir():
+    with sync_playwright() as p:
+        tarayici = p.chromium.launch()
+        sayfa = tarayici.new_page()
+        sayfa.goto(ADRES + "/yeni")
+        sayfa.get_by_label("Yazar").fill("Tanpınar")
+        sayfa.get_by_role("button", name="Kaydet").click()
+        expect(sayfa.get_by_text("Başlık zorunlu.")).to_be_visible()
+        expect(sayfa.get_by_label("Yazar")).to_have_value("Tanpınar")
+        tarayici.close()</pre></div>
+      <ul class="plain">
+        <li>İlk test kayıttan sonra yeni kitabın sayfasının açıldığını ve yazarın doğru yazıldığını kontrol ediyor. Her çalıştırmada yeni bir “Huzur” ekler; testler kitap sayısına güvenmediği için sorun olmaz.</li>
+        <li>İkinci test başlığı boş bırakıyor: hata mesajı görünmeli ve kullanıcının yazdığı yazar kutuda kalmalı. <code>to_have_value</code> bir kutunun içindeki değeri kontrol eder.</li>
+      </ul>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pytest test_tarayici.py -v</pre></div>
+      <div class="out">test_tarayici.py::test_ana_sayfa PASSED                                  [ 25%]
+test_tarayici.py::test_kitap_ekle_baglantisi PASSED                      [ 50%]
+test_tarayici.py::test_formla_kitap_ekle PASSED                          [ 75%]
+test_tarayici.py::test_basliksiz_form_hata_gosterir PASSED               [100%]
+
+============================== 4 passed ==============================</div>
+    </section>
+
+    <section class="step" id="expect">
+      <div class="step-head"><span class="num">07</span><h2>expect ve bekleme</h2></div>
+      <p class="time">5 dakika</p>
+      <p>Düğmeye basınca yeni sayfanın yüklenmesi biraz sürer. <code>assert</code> o anda bakar; sayfa henüz yüklenmediyse test kalır. Playwright'ın <code>expect</code>'i ise koşul sağlanana kadar <b>bekler</b> (en fazla 5 saniye). Bu yüzden testlere <code>time.sleep</code> yazmayız.</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>expect</th><th>Ne olmalı?</th></tr></thead>
+        <tbody>
+          <tr><td><code>expect(sayfa).to_have_title("...")</code></td><td>Sekme başlığı</td></tr>
+          <tr><td><code>expect(sayfa).to_have_url("...")</code></td><td>Tarayıcının adresi</td></tr>
+          <tr><td><code>expect(öğe).to_be_visible()</code></td><td>Öğe sayfada görünüyor</td></tr>
+          <tr><td><code>expect(öğe).to_have_value("...")</code></td><td>Kutunun içindeki değer</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+
+    <section class="step" id="codegen">
+      <div class="step-head"><span class="num">08</span><h2>codegen ile kaydetmek</h2></div>
+      <p class="time">10 dakika</p>
+      <p>Hangi bulucuyu yazacağınızı bilmiyorsanız Playwright'a sorun. Uygulama açıkken ikinci terminalde:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m playwright codegen http://127.0.0.1:5000</pre></div>
+      <p>Bir tarayıcı ve yanında kodun yazıldığı bir pencere açılır. Tarayıcıda <b>Kitap ekle</b>'ye tıklayıp başlığa <code>Huzur</code>, yazara <code>Tanpınar</code> yazın ve <b>Kaydet</b>'e basın. Kod penceresinde şu belirir:</p>
+      <div class="cmd"><div class="cmd-bar">codegen'in ürettiği kod<button class="copy" type="button">Kopyala</button></div><pre>import re
+from playwright.sync_api import Playwright, sync_playwright, expect
+
+
+def run(playwright: Playwright) -&gt; None:
+    browser = playwright.chromium.launch(headless=False)
+    context = browser.new_context()
+    page = context.new_page()
+    page.goto("http://127.0.0.1:5000/")
+    page.get_by_role("link", name="Kitap ekle").click()
+    page.get_by_role("textbox", name="Başlık").click()
+    page.get_by_role("textbox", name="Başlık").fill("Huzur")
+    page.get_by_role("textbox", name="Yazar").click()
+    page.get_by_role("textbox", name="Yazar").fill("Tanpınar")
+    page.get_by_role("button", name="Kaydet").click()
+    page.close()
+
+    # ---------------------
+    context.close()
+    browser.close()
+
+
+with sync_playwright() as playwright:
+    run(playwright)</pre></div>
+      <p>Bu dosyanın tamamını değil, yalnızca <code>page.goto</code>'dan <code>page.close()</code>'un öncesine kadar olan satırları alın ve bir testin içine yapıştırın. codegen sekmeye <code>page</code> diyor, biz <code>sayfa</code> diyoruz: yapıştırdığınız satırlarda <code>page.</code>'i <code>sayfa.</code> yapın. Sonuna kontrolü siz ekleyin; codegen ne yaptığınızı kaydeder ama neyin doğru olduğunu bilmez:</p>
+      <div class="cmd"><div class="cmd-bar">test_tarayici.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_codegen_ile_kitap_ekle():
+    with sync_playwright() as p:
+        tarayici = p.chromium.launch()
+        sayfa = tarayici.new_page()
+        sayfa.goto("http://127.0.0.1:5000/")
+        sayfa.get_by_role("link", name="Kitap ekle").click()
+        sayfa.get_by_role("textbox", name="Başlık").click()
+        sayfa.get_by_role("textbox", name="Başlık").fill("Huzur")
+        sayfa.get_by_role("textbox", name="Yazar").click()
+        sayfa.get_by_role("textbox", name="Yazar").fill("Tanpınar")
+        sayfa.get_by_role("button", name="Kaydet").click()
+        expect(sayfa.get_by_role("heading", name="Huzur")).to_be_visible()
+        tarayici.close()</pre></div>
+      <p>codegen <code>get_by_label("Başlık")</code> yerine <code>get_by_role("textbox", name="Başlık")</code> yazdı; ikisi de aynı kutuyu bulur. <code>fill</code>'den önceki <code>click</code> satırları gereksizdir, silmeseniz de olur.</p>
+    </section>
+
+    <section class="step" id="gormek">
+      <div class="step-head"><span class="num">09</span><h2>Görerek çalıştırmak</h2></div>
+      <p class="time">5 dakika</p>
+      <p>Bir test kalıyor ve nedenini anlamıyorsanız tarayıcıyı izleyin. <code>launch()</code> satırını geçici olarak değiştirin:</p>
+      <div class="cmd"><div class="cmd-bar">test_tarayici.py (geçici olarak)<button class="copy" type="button">Kopyala</button></div><pre>        tarayici = p.chromium.launch(headless=False, slow_mo=300)</pre></div>
+      <p><code>headless=False</code> pencereyi gösterir, <code>slow_mo=300</code> her adımdan sonra biraz bekler. Sorunu bulunca eski hâline getirin.</p>
+    </section>
+
+    <section class="step" id="hatalar">
+      <div class="step-head"><span class="num">10</span><h2>Sık karşılaşılan hatalar</h2></div>
+      <p class="time">Başvuru bölümü</p>
+      <details class="err"><summary>net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5000/</summary><div class="body"><p>Uygulama çalışmıyor. Birinci terminalde <code>python app.py</code> açık mı? (macOS'ta bu hata yerine 403 görebilirsiniz: uygulama kapalıyken 5000 numaralı portu AirPlay yanıtlar.)</p></div></details>
+      <details class="err"><summary>Executable doesn't exist</summary><div class="body"><p>Tarayıcı indirilmemiş: <code>python -m playwright install chromium</code>.</p></div></details>
+      <details class="err"><summary>Timeout 30000ms exceeded … waiting for get_by_label("Baslik")</summary><div class="body"><p>Sayfada bu etikette bir kutu yok; test 30 saniye bekleyip kalır. Metni sayfadakiyle harfi harfine karşılaştırın (“Baslik” ≠ “Başlık”).</p></div></details>
+      <details class="err"><summary>strict mode violation: get_by_role("link") resolved to … elements</summary><div class="body"><p>Bulucu birden fazla öğeyle eşleşti. <code>name=</code> ekleyin: <code>get_by_role("link", name="Kitap ekle")</code>.</p></div></details>
+      <details class="err"><summary>Locator expected to be visible … element(s) not found</summary><div class="body"><p><code>expect</code> 5 saniye bekledi, öğe gelmedi. Ya beklenen metin yanlış ya da önceki adım (bir tıklama) gerçekten çalışmadı. Görerek çalıştırıp izleyin (<a href="#gormek">9. bölüm</a>).</p></div></details>
+      <details class="err"><summary>python -m pytest “no tests ran” diyor</summary><div class="body"><p>codegen dosyasının tamamını test dosyasına yapıştırmışsınız. Yalnızca <code>page.</code> ile başlayan satırları bir testin içine alın (<a href="#codegen">8. bölüm</a>).</p></div></details>
+    </section>
+
+    <section class="step" id="deneyin">
+      <div class="step-head"><span class="num">11</span><h2>Kendinizi deneyin</h2></div>
+      <p class="time">İsteğe bağlı, 10 dakika</p>
+      <div class="note tip"><b>Repoya alıştırma eklenmedi.</b> Projenizdeki önemli kullanıcı yolları için de birkaç Playwright testi yazın.</div>
+      <h3>Menüden ana sayfaya dönmek</h3>
+      <p>Form sayfasındayken menüdeki “Bütün kitaplar” bağlantısına tıklayınca ana sayfaya dönüldüğünü kontrol eden bir test yazın. İsterseniz adımları codegen'le kaydedin.</p>
+      <details class="err"><summary>Çözümü göster</summary><div class="body"><div class="cmd"><div class="cmd-bar">test_tarayici.py (ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_menuden_ana_sayfaya_donmek():
+    with sync_playwright() as p:
+        tarayici = p.chromium.launch()
+        sayfa = tarayici.new_page()
+        sayfa.goto(ADRES + "/yeni")
+        sayfa.get_by_role("link", name="Bütün kitaplar").click()
+        expect(sayfa).to_have_url(ADRES + "/")
+        expect(sayfa.get_by_role("heading", name="Kitaplar")).to_be_visible()
+        tarayici.close()</pre></div></div></details>
+    </section>
+
+  </main>
+</div>
+
+<footer>Yazılım Kalite Güvencesi ve Testi · Playwright 101. Örneklerin tamamı Playwright 1.65 (Chromium), Flask 3.1 ve pytest 9 ile çalıştırılarak doğrulanmıştır; codegen çıktısı Playwright'ın kayıt aracıyla üretilmiştir.</footer>
+
+<script>
+(function(){
+  document.querySelectorAll(".copy").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var pre=btn.closest(".cmd").querySelector("pre");
+      var text=pre.innerText;
+      function done(msg){btn.textContent=msg;setTimeout(function(){btn.textContent="Kopyala"},1600)}
+      function fallback(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);done("Seçildi, Ctrl+C")}
+      try{navigator.clipboard.writeText(text).then(function(){done("Kopyalandı")},fallback)}catch(e){fallback()}
+    });
+  });
+  var links=[].slice.call(document.querySelectorAll('#toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function spy(){
+    var y=window.scrollY+120, cur=0;
+    secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('active',i===cur)});
+  }
+  window.addEventListener('scroll',spy,{passive:true}); spy();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CI 101</title>
+<meta name="description" content="Yazılım Kalite Güvencesi ve Testi dersi için CI 101: GitHub Actions ile her push'ta ruff, pytest ve Playwright; hata raporu, pull request, Dependabot ve sürümler.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root{
+  --bg:#F6F7F9;
+  --surface:#FFFFFF;
+  --ink:#1A2130;
+  --muted:#586274;
+  --line:#DDE1E8;
+  --accent:#B8430F;
+  --accent-soft:#FBEDE6;
+  --code-bg:#1C2331;
+  --code-ink:#E6E9EF;
+  --code-dim:#8B95A7;
+  --ok:#1E7A4C;
+  --ok-soft:#E4F3EA;
+  --warn-soft:#FFF4DB;
+  --warn-ink:#7A5200;
+  --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Consolas,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#12161E; --surface:#1A1F29; --ink:#E7EAF0; --muted:#9AA3B3; --line:#2C3340;
+    --accent:#F08A5D; --accent-soft:#2E2019; --code-bg:#0C1017; --code-ink:#E6E9EF; --code-dim:#7D8799;
+    --ok:#5CC48E; --ok-soft:#17291F; --warn-soft:#2C2412; --warn-ink:#E8C06A;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#12161E; --surface:#1A1F29; --ink:#E7EAF0; --muted:#9AA3B3; --line:#2C3340;
+  --accent:#F08A5D; --accent-soft:#2E2019; --code-bg:#0C1017; --code-ink:#E6E9EF; --code-dim:#7D8799;
+  --ok:#5CC48E; --ok-soft:#17291F; --warn-soft:#2C2412; --warn-ink:#E8C06A;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:16.5px;line-height:1.6;padding-inline:20px;padding-block:0 64px}
+a{color:var(--accent);text-underline-offset:2px}
+.home-btn{position:fixed;top:16px;left:16px;z-index:50;display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:1px solid var(--line);color:var(--ink);text-decoration:none;font-family:var(--mono);font-size:13px;padding:8px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.1);transition:border-color .15s ease,color .15s ease}
+.home-btn:hover{border-color:var(--accent);color:var(--accent)}
+@media (max-width:480px){.home-btn{top:10px;left:10px;padding:7px 11px;font-size:12px}}
+a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1080px;margin:0 auto;display:grid;grid-template-columns:220px minmax(0,1fr);gap:56px}
+header.top{max-width:1080px;margin:0 auto;padding-block:48px 28px;border-bottom:1px solid var(--line);margin-bottom:36px}
+.course{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 10px}
+h1{font-size:clamp(30px,5vw,44px);line-height:1.12;margin:0 0 14px;letter-spacing:-.01em;text-wrap:balance}
+.lede{max-width:62ch;color:var(--muted);margin:0;font-size:17.5px}
+.meta{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-size:14px;color:var(--muted)}
+.meta b{color:var(--ink);font-weight:600}
+
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 24px);align-self:start;font-size:14.5px}
+nav.toc p{margin:0 0 10px;font-weight:600;font-size:13px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)}
+nav.toc ol{list-style:none;margin:0;padding:0;counter-reset:t;display:grid;gap:2px}
+nav.toc li{counter-increment:t}
+nav.toc a{display:flex;gap:10px;padding:6px 8px;border-radius:6px;color:var(--ink);text-decoration:none}
+nav.toc a::before{content:counter(t);font-family:var(--mono);font-size:12.5px;color:var(--muted);min-width:1.4em;padding-top:1px}
+nav.toc a:hover{background:var(--surface)}
+nav.toc a.done::before{content:"✓";color:var(--ok)}
+
+main{min-width:0}
+section.step{padding-block:8px 36px;border-bottom:1px solid var(--line);margin-bottom:36px;scroll-margin-top:24px}
+section.step:last-of-type{border-bottom:0}
+.step-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px}
+.num{font-family:var(--mono);font-size:14px;color:var(--accent);font-weight:500;flex:none}
+h2{font-size:25px;line-height:1.25;margin:0;text-wrap:balance}
+h3{font-size:17px;margin:26px 0 8px}
+p{margin:10px 0;max-width:68ch}
+.time{font-size:13.5px;color:var(--muted);margin:0 0 14px}
+ul.plain,ol.plain{padding-left:1.25em;margin:10px 0;max-width:68ch}
+ul.plain li,ol.plain li{margin:5px 0}
+code{font-family:var(--mono);font-size:.9em;background:var(--surface);border:1px solid var(--line);padding:1px 5px;border-radius:4px}
+kbd{font-family:var(--mono);font-size:.85em;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 5px;background:var(--surface)}
+
+.cmd{position:relative;margin:12px 0 16px;background:var(--code-bg);color:var(--code-ink);border-radius:8px;overflow:hidden}
+.cmd pre{margin:0;padding:16px 18px;overflow-x:auto;font-family:var(--mono);font-size:14px;line-height:1.65}
+.cmd .c{color:var(--code-dim)}
+.cmd .v{color:#F5B38F}
+.cmd-bar{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 8px 18px;border-bottom:1px solid rgba(255,255,255,.08);font-size:12.5px;color:var(--code-dim);font-family:var(--mono)}
+.copy{font:500 12.5px var(--sans);color:var(--code-ink);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:6px;padding:4px 10px;cursor:pointer}
+.copy:hover{background:rgba(255,255,255,.16)}
+.out{background:var(--surface);border:1px solid var(--line);border-radius:8px;margin:-6px 0 16px;padding:12px 16px;font-family:var(--mono);font-size:13.5px;color:var(--muted);overflow-x:auto;white-space:pre}
+.out::before{content:"Beklenen çıktı";display:block;font-family:var(--sans);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-bottom:6px;color:var(--muted)}
+
+.note{border-radius:8px;padding:12px 16px;margin:14px 0;max-width:72ch;font-size:15.5px}
+.note.tip{background:var(--ok-soft)}
+.note.warn{background:var(--warn-soft);color:var(--warn-ink)}
+.note.warn a{color:inherit}
+.note b{font-weight:600}
+
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:14px 0 0;flex-wrap:wrap}
+.tabs button{font:500 14.5px var(--sans);color:var(--muted);background:none;border:0;border-bottom:2px solid transparent;padding:8px 14px;cursor:pointer;margin-bottom:-1px}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent)}
+.panel{padding-top:6px}
+
+.you{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin:0 0 36px}
+.you h2{font-size:18px;margin:0 0 4px}
+.you p{margin:0 0 14px;color:var(--muted);font-size:15px}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.fields label{display:grid;gap:4px;font-size:13.5px;color:var(--muted)}
+.fields input{font:15px var(--sans);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px 10px;width:100%}
+
+.check{display:grid;gap:8px;margin:12px 0}
+.check label{display:flex;gap:10px;align-items:flex-start;cursor:pointer;max-width:68ch}
+.check input{margin-top:5px;accent-color:var(--accent);width:16px;height:16px;flex:none}
+
+details.err{border:1px solid var(--line);border-radius:8px;background:var(--surface);margin:10px 0}
+details.err summary{cursor:pointer;padding:12px 16px;font-family:var(--mono);font-size:14px;list-style:none}
+details.err summary::-webkit-details-marker{display:none}
+details.err summary::before{content:"+";display:inline-block;width:1.2em;color:var(--accent)}
+details.err[open] summary::before{content:"–"}
+details.err .body{padding:0 16px 12px}
+
+table.levels{border-collapse:collapse;width:100%;font-size:15px;margin:10px 0}
+.tbl{overflow-x:auto}
+table.levels th,table.levels td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+table.levels th{font-size:12.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.tag{display:inline-block;font-size:12.5px;padding:1px 8px;border-radius:99px;background:var(--accent-soft);color:var(--accent);font-weight:500;white-space:nowrap}
+.tag.opt{background:var(--surface);border:1px solid var(--line);color:var(--muted)}
+
+footer{max-width:1080px;margin:24px auto 0;color:var(--muted);font-size:14px}
+
+@media (max-width:860px){
+  .wrap{grid-template-columns:1fr;gap:0}
+  nav.toc{position:static;margin-bottom:28px;border:1px solid var(--line);border-radius:10px;padding:14px;background:var(--surface)}
+  .fields{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+html{scroll-behavior:smooth}
+</style>
+<style>nav.toc a.active{background:var(--surface);color:var(--accent);font-weight:500}</style>
+</head>
+<body>
+<a class="home-btn" href="index.html">← Ana sayfa</a>
+<header class="top">
+  <p class="course">Yazılım Kalite Güvencesi ve Testi · 12. hafta</p>
+  <h1>CI 101: her push'ta testler</h1>
+  <p class="lede">Şimdiye kadar ruff'ı, pytest'i ve Playwright'ı kendi bilgisayarınızda, aklınıza geldikçe çalıştırdınız. Bu hafta işi GitHub'a veriyoruz: kodu her gönderdiğinizde GitHub boş bir makine açar, projenizi kurar ve bütün kontrolleri sizin yerinize çalıştırır. Ardından ekip çalışmasının GitHub'daki araçlarına geçiyoruz: hata raporu, pull request, Dependabot ve sürümler. Örnekleri Flask 103 ve Playwright 101'deki <code>flask-deneme</code> klasöründe yapın.</p>
+  <div class="meta"><span>Süre: <b>2 saat, bölüm bölüm</b></span><span>Gerekenler: <b>flask-deneme klasörü, GitHub hesabı</b></span></div>
+</header>
+
+<div class="wrap">
+  <nav class="toc" aria-label="Bölümler">
+    <p>Bölümler</p>
+    <ol id="toc">
+      <li><a href="#neden">CI nedir?</a></li>
+      <li><a href="#paketler">requirements.txt</a></li>
+      <li><a href="#workflow">Workflow dosyası</a></li>
+      <li><a href="#gonder">GitHub'a göndermek</a></li>
+      <li><a href="#kirmizi">Kırmızıyı okumak</a></li>
+      <li><a href="#hata">Hata raporu</a></li>
+      <li><a href="#pr">Pull request ile çalışmak</a></li>
+      <li><a href="#dependabot">Dependabot</a></li>
+      <li><a href="#surum">Sürüm ve yayın ortamı</a></li>
+      <li><a href="#hatalar">Sık hatalar</a></li>
+      <li><a href="#deneyin">Kendinizi deneyin</a></li>
+    </ol>
+  </nav>
+
+  <main>
+
+    <section class="step" id="neden">
+      <div class="step-head"><span class="num">01</span><h2>CI nedir?</h2></div>
+      <p class="time">5 dakika</p>
+      <p>Ekipte biri kodu değiştirir, testleri çalıştırmayı unutur ve gönderir. Ya da testler onun bilgisayarında geçer ama başkasınınkinde kalır, çünkü bir dosyayı commit'lemeyi unutmuştur. <b>Sürekli entegrasyon</b> (continuous integration, CI) bunu önler: her push'tan sonra kontroller tarafsız, temiz bir makinede kendiliğinden çalışır ve sonuç herkesin görebileceği bir yerde durur.</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th></th><th>Elle</th><th>CI ile</th></tr></thead>
+        <tbody>
+          <tr><td>Kim çalıştırır?</td><td>Aklına gelen</td><td>GitHub, her push'ta</td></tr>
+          <tr><td>Nerede?</td><td>Sizin bilgisayarınızda, sizin dosyalarınızla</td><td>Her seferinde sıfırdan açılan bir makinede, yalnızca repodaki dosyalarla</td></tr>
+          <tr><td>Sonucu kim görür?</td><td>Yalnızca siz</td><td>Bütün ekip: her commit'in yanında ✓ ya da ✗</td></tr>
+        </tbody>
+      </table></div>
+      <p>CI'ı 2. haftadan beri alıştırma reposunda kullanıyordunuz: push'tan sonra Actions sekmesinde yeşil ya da kırmızı görünen o kontrol bir CI'dı. Bu hafta aynı şeyi kendi projeniz için siz yazıyorsunuz. İçine şimdiye kadar öğrendiğiniz üç kontrolü koyacağız: ruff (6. hafta), pytest testleri (3–10. haftalar) ve Playwright testleri (11. hafta).</p>
+      <p>Testlerden geçen kodun kendiliğinden sunucuya kurulmasına da <b>sürekli teslim</b> (continuous delivery, CD) denir. Yayını gelecek hafta işleyeceğiz.</p>
+    </section>
+
+    <section class="step" id="paketler">
+      <div class="step-head"><span class="num">02</span><h2>requirements.txt</h2></div>
+      <p class="time">10 dakika</p>
+      <p>GitHub'ın açtığı makinede Python var ama Flask, pytest, Playwright ve ruff yok. Hangi paketlerin hangi sürümle kurulacağını bir dosyaya yazıyoruz. Önce sizde hangi sürümlerin kurulu olduğuna bakın:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m pip list</pre></div>
+      <div class="out">Package      Version
+------------ -------
+blinker      1.9.0
+click        8.5.1
+Flask        3.1.3
+...
+playwright   1.65.2
+...
+pytest       9.2.0
+ruff         0.17.3
+Werkzeug     3.1.9</div>
+      <p>Listede sizin numaralarınız farklı olabilir. <code>flask-deneme</code> klasöründe <code>requirements.txt</code> dosyasını oluşturup kullandığınız dört paketi <b>kendi sürüm numaralarınızla</b> yazın:</p>
+      <div class="cmd"><div class="cmd-bar">requirements.txt<button class="copy" type="button">Kopyala</button></div><pre>flask==3.1.3
+pytest==9.2.0
+playwright==1.65.2
+ruff==0.17.3</pre></div>
+      <ul class="plain">
+        <li><code>==</code> sürümü sabitler. CI'da da sizdeki sürüm kurulur; “bende çalışıyor” ile “CI'da çalışıyor” aynı şeyi söyler. ruff'ın biçimlendiricisi sürümden sürüme değişebildiği için bu özellikle önemlidir (6. hafta).</li>
+        <li>Flask'ın kendi ihtiyaçlarını (Werkzeug, Jinja2, click…) yazmanız gerekmez; pip onları kendisi kurar.</li>
+        <li>Projenize yeni bir paket eklediğinizde bu dosyaya da ekleyin.</li>
+      </ul>
+      <p>Repoya girmemesi gereken dosyalar için bir de <code>.gitignore</code> ekleyin (git rehberindeki gibi):</p>
+      <div class="cmd"><div class="cmd-bar">.gitignore<button class="copy" type="button">Kopyala</button></div><pre>__pycache__/
+.pytest_cache/
+*.db</pre></div>
+      <p><code>*.db</code> satırı veritabanını repo dışında tutar. Sorun olmaz: uygulamamız veritabanı yoksa ilk açılışta başlangıç kitaplarıyla kendisi oluşturuyor (Flask 102). CI'da da öyle olacak.</p>
+    </section>
+
+    <section class="step" id="workflow">
+      <div class="step-head"><span class="num">03</span><h2>Workflow dosyası</h2></div>
+      <p class="time">20 dakika</p>
+      <p>GitHub'a ne yapacağını bir <b>workflow</b> dosyası söyler. Dosya YAML biçimindedir ve yeri bellidir: reponun kökünde <code>.github/workflows/</code> klasörü. Klasörü VS Code'da oluşturun (adındaki nokta yüzünden Finder'da ve Windows Gezgini'nde gizli görünebilir):</p>
+      <div class="cmd"><div class="cmd-bar">Klasör yapısı<span></span></div><pre>flask-deneme/
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+├── .gitignore
+├── requirements.txt
+├── app.py
+├── static/
+├── templates/
+├── test_app.py
+├── test_sayfalar.py
+└── test_tarayici.py</pre></div>
+      <div class="cmd"><div class="cmd-bar">.github/workflows/ci.yml<button class="copy" type="button">Kopyala</button></div><pre>name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Paketleri kur
+        run: python -m pip install -r requirements.txt
+
+      - name: Stil kontrolü
+        run: |
+          python -m ruff check .
+          python -m ruff format --check .
+
+      - name: Tarayıcıyı kur
+        run: python -m playwright install --with-deps chromium
+
+      - name: Uygulamayı başlat
+        run: |
+          python app.py &amp;
+          sleep 5
+
+      - name: Testler
+        run: python -m pytest -v</pre></div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Satır</th><th>Anlamı</th></tr></thead>
+        <tbody>
+          <tr><td><code>name: CI</code></td><td>Actions sekmesinde görünecek ad.</td></tr>
+          <tr><td><code>on:</code> <code>push:</code> <code>branches: [main]</code></td><td>Ne zaman çalışacak: <code>main</code> dalına her push'ta…</td></tr>
+          <tr><td><code>pull_request:</code></td><td>…ve her pull request'te (<a href="#pr">7. bölüm</a>).</td></tr>
+          <tr><td><code>runs-on: ubuntu-latest</code></td><td>GitHub'ın açacağı makine: boş bir Ubuntu. Her çalıştırmada sıfırdan açılır, iş bitince silinir.</td></tr>
+          <tr><td><code>steps:</code></td><td>Sırayla yapılacak adımlar. Bir adım kalırsa sonrakiler çalışmaz.</td></tr>
+          <tr><td><code>actions/checkout@v7</code></td><td>Reponuzu makineye indirir. Bu olmadan makinede dosyalarınız yoktur.</td></tr>
+          <tr><td><code>actions/setup-python@v7</code></td><td>Python'u kurar. <code>python --version</code> ile kendi sürümünüze bakıp onu yazın.</td></tr>
+          <tr><td>Paketleri kur</td><td><code>requirements.txt</code>'teki paketleri kurar.</td></tr>
+          <tr><td>Stil kontrolü</td><td>6. haftadaki iki ruff komutu. <code>run: |</code> altına birden fazla komut yazılabilir; biri kalırsa adım kalır.</td></tr>
+          <tr><td>Tarayıcıyı kur</td><td>Playwright 101'deki kurulum. <code>--with-deps</code>, Chromium'un Ubuntu'da ihtiyaç duyduğu sistem paketlerini de kurar.</td></tr>
+          <tr><td>Uygulamayı başlat</td><td>Playwright 101'deki “birinci terminal”. Sondaki <code>&amp;</code> uygulamayı <b>arka planda</b> başlatır; böylece sonraki adımlar onu beklemeden çalışır. <code>sleep 5</code> uygulamaya açılması için 5 saniye verir.</td></tr>
+          <tr><td>Testler</td><td>Bütün test dosyalarını çalıştırır: test istemcisi testleri ve Playwright testleri.</td></tr>
+        </tbody>
+      </table></div>
+      <div class="note warn"><b>YAML'da girinti önemlidir.</b> Python'daki gibi girintiyle hangi satırın neyin içinde olduğu anlaşılır. Sekme değil boşluk kullanın ve satırları yukarıdaki hizada tutun. <code>- name:</code> ile başlayan her satır yeni bir adımdır.</div>
+      <p>Göndermeden önce aynı kontrolleri kendi bilgisayarınızda bir kez çalıştırın (uygulama başka bir terminalde açıkken). Burada geçmeyen CI'da da geçmez:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>python -m ruff check .
+python -m ruff format --check .
+python -m pytest -v</pre></div>
+      <div class="out">All checks passed!
+4 files already formatted
+...
+============================== 23 passed ==============================</div>
+    </section>
+
+    <section class="step" id="gonder">
+      <div class="step-head"><span class="num">04</span><h2>GitHub'a göndermek</h2></div>
+      <p class="time">10 dakika</p>
+      <p>GitHub'da yeni bir repo açın (github.com/new; adı örneğin <code>kutuphane</code>, Private olabilir; README, .gitignore ve lisans seçeneklerini boş bırakın). <code>flask-deneme</code> henüz bir git reposu değilse, klasörde:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>git init
+git add .
+git commit -m "Kütüphane uygulaması ve CI"
+git branch -M main
+git remote add origin https://github.com/<span class="v">KULLANICI</span>/kutuphane.git
+git push -u origin main</pre></div>
+      <p><span class="v"></span><code>KULLANICI</code> yerine kendi GitHub kullanıcı adınızı yazın. Klasör zaten bir repoysa yalnızca yeni dosyaları ekleyip commit'leyin ve <code>git push</code> yapın.</p>
+      <p>Repo sayfasında <b>Actions</b> sekmesini açın. Commit mesajınızla bir satır görürsünüz: sarı nokta çalışıyor demektir; birkaç dakika sonra yeşil ✓ ya da kırmızı ✗ olur. Satıra, sonra <b>test</b> işine tıklayınca adımlar <code>ci.yml</code>'deki adlarıyla listelenir. Her adımın çıktısını tıklayıp açabilirsiniz; “Testler” adımında bilgisayarınızda gördüğünüz pytest çıktısının aynısı vardır.</p>
+      <h3>Rozet</h3>
+      <p>Sonucu reponun ana sayfasında göstermek için <code>README.md</code>'nin en üstüne şu satırı ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">README.md<button class="copy" type="button">Kopyala</button></div><pre>![CI](https://github.com/<span class="v">KULLANICI</span>/kutuphane/actions/workflows/ci.yml/badge.svg)</pre></div>
+      <p>Rozet son çalıştırmaya göre “passing” ya da “failing” gösterir.</p>
+    </section>
+
+    <section class="step" id="kirmizi">
+      <div class="step-head"><span class="num">05</span><h2>Kırmızıyı okumak</h2></div>
+      <p class="time">10 dakika</p>
+      <p>CI'ın asıl işi kırmızı yanmaktır. Bilerek bir test bozalım: <code>test_tarayici.py</code>'deki ilk testte beklenen başlığı yanlış yazın.</p>
+      <div class="cmd"><div class="cmd-bar">test_tarayici.py (test_ana_sayfa içinde)<button class="copy" type="button">Kopyala</button></div><pre>        expect(sayfa).to_have_title("Kutuphane")</pre></div>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>git commit -am "Başlık testi değişti"
+git push</pre></div>
+      <p>Actions sekmesinde satır kırmızı olur ve GitHub size e-posta da gönderir. Çalıştırmaya tıklayın, kırmızı ✗ olan adımı (“Testler”) açın ve aşağı kaydırın:</p>
+      <div class="out">FAILED test_tarayici.py::test_ana_sayfa - AssertionError: Page title expected...
+1 failed, 22 passed</div>
+      <p>Ayrıntı biraz yukarıdadır:</p>
+      <div class="out">E           AssertionError: Page title expected to be 'Kutuphane'
+E           Actual value: Kütüphane</div>
+      <p>Okuma sırası her zaman aynı: <b>hangi adım</b> kırmızı (paket kurulumu mu, ruff mu, testler mi), <b>hangi test</b> kaldı, <b>ne beklendi, ne geldi</b>. Burada hata testte; başlığı düzeltip yeniden gönderin, satır yeşile döner.</p>
+      <div class="note tip"><b>Kırmızı kötü bir şey değil.</b> Hatanın sizin bilgisayarınızda değil de kullanıcıda ortaya çıkmasından iyidir. Kötü olan, kırmızıyı görüp üstüne yeni kod göndermektir: önce yeşile döndürün.</div>
+    </section>
+
+    <section class="step" id="hata">
+      <div class="step-head"><span class="num">06</span><h2>Hata raporu</h2></div>
+      <p class="time">15 dakika</p>
+      <p>CI'ın kaçırdığı hataları insanlar bulur: siz, ekip arkadaşınız, akran testinde başka bir ekip. Bulunan hata GitHub'da bir <b>issue</b> olarak yazılır. Hatayı düzeltecek kişi onu görmemiştir; elinde yalnızca rapor vardır. Bu yüzden rapor, okuyanın hatayı kendi bilgisayarında <b>yeniden oluşturabileceği</b> kadar açık olmalı.</p>
+      <p>Uygulamamızda gerçek bir hata var: yazar alanını boş bırakıp bir kitap eklerseniz, kitabın sayfasında yanı boş bir “Yazar:” satırı görünür. Aynı hatanın iki raporu:</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th></th><th>Kötü rapor</th><th>İyi rapor</th></tr></thead>
+        <tbody>
+          <tr><td>Başlık</td><td>Kitap ekleme bozuk</td><td>[Hata] Yazarsız eklenen kitabın sayfasında boş “Yazar:” satırı</td></tr>
+          <tr><td>Adımlar</td><td>Kitap ekleyince yazar çıkmıyor.</td><td>1. /yeni sayfasını açın<br>2. Başlığa “Anonim” yazın, yazarı boş bırakın<br>3. Kaydet'e basın</td></tr>
+          <tr><td>Beklenen</td><td>(yok)</td><td>Yazar girilmediği için sayfada Yazar satırı olmamalı.</td></tr>
+          <tr><td>Gerçekleşen</td><td>(yok)</td><td>Sayfada “Yazar:” yazıyor, yanı boş.</td></tr>
+          <tr><td>Ortam</td><td>(yok)</td><td>Chrome, Windows 11, commit 3f2a91c</td></tr>
+          <tr><td>Önem</td><td>(yok)</td><td>Düşük (görünüş)</td></tr>
+        </tbody>
+      </table></div>
+      <p>Kötü rapordaki “bozuk” her şey olabilir: kitap hiç eklenmiyor mu, sayfa mı açılmıyor? İyi raporun kuralları:</p>
+      <ul class="plain">
+        <li><b>Adımlar</b> sırayla ve eksiksiz; okuyan aynı adımları izleyince aynı hatayı görmeli.</li>
+        <li><b>Beklenen</b> ile <b>gerçekleşen</b> ayrı yazılır. Testlerdeki <code>assert</code>'ün iki tarafı gibi.</li>
+        <li><b>Ortam:</b> tarayıcı, işletim sistemi ve hangi commit'te görüldüğü (<code>git log --oneline -1</code>).</li>
+        <li><b>Bir rapor, bir hata.</b> İki hatayı aynı rapora yazarsanız biri düzeltilince rapor kapanmaz ya da öbürü unutulur.</li>
+        <li>Kişiyi değil davranışı anlatın: “yanlış kodlamışsın” değil, “şunu yapınca şu oluyor”.</li>
+      </ul>
+      <h3>Issue şablonu</h3>
+      <p>Herkesin bu alanları doldurmasını sağlamak için bir form tanımlayın. <code>.github/ISSUE_TEMPLATE/</code> klasörünü açıp şu dosyayı koyun:</p>
+      <div class="cmd"><div class="cmd-bar">.github/ISSUE_TEMPLATE/hata-raporu.yml<button class="copy" type="button">Kopyala</button></div><pre>name: Hata raporu
+description: Uygulamada bulduğunuz bir hatayı bildirin.
+title: "[Hata] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: adimlar
+    attributes:
+      label: Adımlar
+      description: Hatayı yeniden oluşturmak için ne yaptınız? Sırayla yazın.
+      placeholder: |
+        1. Ana sayfayı açın
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: beklenen
+    attributes:
+      label: Beklenen
+      description: Ne olmalıydı?
+    validations:
+      required: true
+  - type: textarea
+    id: gerceklesen
+    attributes:
+      label: Gerçekleşen
+      description: Ne oldu? Hata mesajı varsa olduğu gibi yapıştırın.
+    validations:
+      required: true
+  - type: input
+    id: ortam
+    attributes:
+      label: Ortam
+      placeholder: "Chrome, Windows 11, commit 3f2a91c"
+  - type: dropdown
+    id: onem
+    attributes:
+      label: Önem
+      options:
+        - Düşük (görünüş, yazım)
+        - Orta (bir özellik yanlış çalışıyor)
+        - Yüksek (uygulama çöküyor ya da veri kayboluyor)
+    validations:
+      required: true</pre></div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Satır</th><th>Anlamı</th></tr></thead>
+        <tbody>
+          <tr><td><code>name</code>, <code>description</code></td><td>“New issue” denince seçenek olarak görünen ad ve açıklama.</td></tr>
+          <tr><td><code>title</code>, <code>labels</code></td><td>Başlık “[Hata] ” ile başlar, issue'ya <code>bug</code> etiketi kendiliğinden eklenir.</td></tr>
+          <tr><td><code>type: textarea</code> / <code>input</code> / <code>dropdown</code></td><td>Çok satırlı kutu / tek satırlık kutu / seçim listesi.</td></tr>
+          <tr><td><code>required: true</code></td><td>Doldurulmadan issue gönderilemez.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Commit'leyip <code>main</code>'e gönderin. Repo sayfasında <b>Issues → New issue</b> deyince “Hata raporu” seçeneği ve form çıkar. Yukarıdaki hatayı formla bildirin; issue <code>#1</code> gibi bir numara alır. Bu numarayı bir sonraki bölümde kullanacağız.</p>
+    </section>
+
+    <section class="step" id="pr">
+      <div class="step-head"><span class="num">07</span><h2>Pull request ile çalışmak</h2></div>
+      <p class="time">15 dakika</p>
+      <p>Ekip projesinde herkes doğrudan <code>main</code>'e gönderirse, birinin kırmızısı herkesi etkiler. Bunun yerine her iş ayrı bir dalda yapılır ve <b>pull request</b> (PR) ile <code>main</code>'e katılır. Workflow'daki <code>pull_request:</code> satırı sayesinde CI her PR'da çalışır; birleştirmeden önce sonucu görürsünüz.</p>
+      <h3>PR şablonu</h3>
+      <p>Her PR'ın açıklama kutusuna hazır bir kontrol listesi gelsin. <code>.github/</code> içine şu dosyayı koyup <code>main</code>'e gönderin:</p>
+      <div class="cmd"><div class="cmd-bar">.github/pull_request_template.md<button class="copy" type="button">Kopyala</button></div><pre>## Ne değişti?
+
+
+## Kontrol listesi
+
+- [ ] Yeni davranış için test ekledim
+- [ ] `python -m pytest` bende geçiyor
+- [ ] `python -m ruff check .` ve `python -m ruff format --check .` temiz
+
+Kapattığı hata: Closes #</pre></div>
+      <p><code>- [ ]</code> satırları PR sayfasında işaretlenebilir kutulara dönüşür. Son satıra hata raporunun numarasını yazacağız.</p>
+      <h3>Hatayı bir dalda düzeltmek</h3>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>git switch -c yazarsiz-kitap</pre></div>
+      <p>Önce hatayı yakalayan testi yazın (bu test şimdilik kalır):</p>
+      <div class="cmd"><div class="cmd-bar">test_sayfalar.py (sona ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>def test_yazarsiz_kitapta_yazar_satiri_yok():
+    client = app.test_client()
+    yanit = client.post("/yeni", data={"baslik": "Anonim"}, follow_redirects=True)
+    assert "Yazar:" not in yanit.get_data(as_text=True)</pre></div>
+      <div class="out">E       AssertionError: assert 'Yazar:' not in '&lt;!doctype h...dy&gt;\n&lt;/html&gt;'
+E
+E         'Yazar:' is contained here:
+E           m&lt;/h1&gt;
+E           &lt;p&gt;Yazar: &lt;/p&gt;</div>
+      <p>Sonra şablonda Yazar satırını bir <code>if</code> içine alın (Flask 103'teki yıl satırı gibi):</p>
+      <div class="cmd"><div class="cmd-bar">templates/kitap.html<button class="copy" type="button">Kopyala</button></div><pre>{% extends "base.html" %}
+
+{% block baslik %}{{ kitap.baslik }}{% endblock %}
+
+{% block icerik %}
+&lt;h1&gt;{{ kitap.baslik }}&lt;/h1&gt;
+{% if kitap.yazar %}
+&lt;p&gt;Yazar: {{ kitap.yazar }}&lt;/p&gt;
+{% endif %}
+{% if kitap.yil %}
+&lt;p&gt;Yıl: {{ kitap.yil }}&lt;/p&gt;
+{% endif %}
+{% endblock %}</pre></div>
+      <p>Testler geçince gönderin:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>git add .
+git commit -m "Yazarsız kitapta Yazar satırı gösterilmiyor"
+git push -u origin yazarsiz-kitap</pre></div>
+      <ol class="plain">
+        <li>GitHub'da repo sayfasının üstünde çıkan <b>Compare &amp; pull request</b> düğmesine basın. Açıklama kutusunda şablon hazır gelir: ne değiştiğini yazın, kutuları işaretleyin, son satırı <code>Closes #1</code> yapın ve PR'ı açın.</li>
+        <li>PR sayfasının altında CI'ın sonucu görünür. Yeşilse ekip arkadaşınız kodu okur (6. haftadaki kod gözden geçirme) ve <b>Merge pull request</b> ile birleştirir. Kırmızıysa aynı dalda düzeltip yeniden push edin; PR kendiliğinden güncellenir.</li>
+        <li>PR birleşince <code>Closes #1</code> sayesinde hata raporu da kendiliğinden kapanır; raporun altında onu hangi PR'ın kapattığı görünür.</li>
+        <li>Kendi bilgisayarınızda <code>main</code>'e dönüp güncelleyin:</li>
+      </ol>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>git switch main
+git pull</pre></div>
+      <div class="note warn"><b>Anahtar kelime İngilizce olmalı.</b> GitHub yalnızca <code>Closes</code>, <code>Fixes</code> ya da <code>Resolves</code> ile başlayan bağlantıyı tanır; “Kapatır #1” issue'yu kapatmaz.</div>
+      <p><span class="tag opt">isteğe bağlı</span> Repo ayarlarındaki kurallar (Settings → Rules) ile <code>main</code>'e doğrudan push'u ve kırmızı PR'ın birleştirilmesini tamamen engelleyebilirsiniz.</p>
+    </section>
+
+    <section class="step" id="dependabot">
+      <div class="step-head"><span class="num">08</span><h2>Dependabot</h2></div>
+      <p class="time">10 dakika</p>
+      <p><code>requirements.txt</code>'te sürümleri sabitledik. Ama paketlerin yeni sürümleri çıkar; bazıları güvenlik açıklarını kapatır. Bunları tek tek izlemek yerine GitHub'ın <b>Dependabot</b>'una bıraktık: haftada bir paketlerinize bakar, yeni sürüm varsa numarayı güncelleyen bir PR açar. CI o PR'da da çalışır; yeşilse yeni sürüm projenizi bozmamıştır ve birleştirebilirsiniz.</p>
+      <div class="cmd"><div class="cmd-bar">.github/dependabot.yml<button class="copy" type="button">Kopyala</button></div><pre>version: 2
+updates:
+  - package-ecosystem: "pip"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"</pre></div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Satır</th><th>Anlamı</th></tr></thead>
+        <tbody>
+          <tr><td><code>package-ecosystem: "pip"</code></td><td>Python paketleri: <code>requirements.txt</code>'teki numaralar.</td></tr>
+          <tr><td><code>package-ecosystem: "github-actions"</code></td><td>Workflow'daki <code>@v7</code> gibi numaralar.</td></tr>
+          <tr><td><code>directory: "/"</code></td><td>Dosyalar reponun kökünde.</td></tr>
+          <tr><td><code>interval: "weekly"</code></td><td>Haftada bir bak.</td></tr>
+        </tbody>
+      </table></div>
+      <p>Dosya <code>workflows</code> klasörünün <b>içine değil</b>, bir üstüne, <code>.github/</code> içine konur. Gönderdikten sonra Dependabot'un PR'ları repo sayfasındaki <b>Pull requests</b> sekmesinde, “Bump flask from … to …” gibi başlıklarla görünür.</p>
+      <p>Bilinen bir açık yayımlandığında haber almak için repo ayarlarının güvenlik (Security) bölümünde <b>Dependabot alerts</b>'ü de açın.</p>
+      <div class="note tip"><b>Sıradaki adımlar.</b> 14. haftada aynı workflow'a güvenlik taraması adımları ekleyeceğiz; gelecek hafta da yeşil kodu bir sunucuya yayımlayacağız.</div>
+    </section>
+
+    <section class="step" id="surum">
+      <div class="step-head"><span class="num">09</span><h2>Sürüm ve yayın ortamı</h2></div>
+      <p class="time">15 dakika</p>
+      <p><code>main</code> sürekli değişir. Kullanıcıya ya da hocaya “şu hâli teslim ediyorum” demek için o commit'e bir <b>sürüm numarası</b> verilir. Yaygın kural üç sayıdır: <code>BÜYÜK.KÜÇÜK.YAMA</code>.</p>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Değişiklik</th><th>Örnek</th><th>Hangi sayı artar?</th></tr></thead>
+        <tbody>
+          <tr><td>Hata düzeltmesi (yazarsız kitap)</td><td><code>v1.0.0</code> → <code>v1.0.1</code></td><td>Yama</td></tr>
+          <tr><td>Yeni özellik, eskiler aynı çalışıyor (formda yıl alanı)</td><td><code>v1.0.1</code> → <code>v1.1.0</code></td><td>Küçük</td></tr>
+          <tr><td>Eskisini kullananları bozan değişiklik (API adresleri değişti)</td><td><code>v1.1.0</code> → <code>v2.0.0</code></td><td>Büyük</td></tr>
+        </tbody>
+      </table></div>
+      <h3>Yayın ortamı</h3>
+      <p>Uygulamanın çalıştığı her yere <b>ortam</b> (environment) denir: sizin bilgisayarınız, CI makinesi, yayın sunucusu. GitHub'da bir ortam tanımlayınca o ortama giden işler ayrı izlenir; sunucu şifresi gibi gizli bilgiler de yalnızca o ortamın işlerine verilir. Workflow'a, <b>yalnızca etiket gönderildiğinde</b> ve <b>yalnızca testler geçtikten sonra</b> çalışan bir yayın işi ekleyelim. Önce <code>on:</code> kısmına etiketleri ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">.github/workflows/ci.yml (on: kısmı)<button class="copy" type="button">Kopyala</button></div><pre>on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:</pre></div>
+      <p>Sonra dosyanın sonuna, <code>test:</code> ile aynı hizada ikinci bir iş ekleyin:</p>
+      <div class="cmd"><div class="cmd-bar">.github/workflows/ci.yml (sona ekleyin)<button class="copy" type="button">Kopyala</button></div><pre>  yayin:
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    environment: yayin
+    steps:
+      - run: echo "${{ github.ref_name }} yayına hazır"</pre></div>
+      <div class="tbl"><table class="levels">
+        <thead><tr><th>Satır</th><th>Anlamı</th></tr></thead>
+        <tbody>
+          <tr><td><code>tags: ["v*"]</code></td><td><code>v</code> ile başlayan bir etiket gönderilince de çalış.</td></tr>
+          <tr><td><code>needs: test</code></td><td>Önce <code>test</code> işi bitsin; kırmızıysa bu iş hiç başlamaz.</td></tr>
+          <tr><td><code>if: startsWith(...)</code></td><td>Yalnızca etiket gönderildiyse çalış. Sıradan push'larda ve PR'larda bu iş “skipped” (atlandı) görünür.</td></tr>
+          <tr><td><code>environment: yayin</code></td><td>Bu iş <code>yayin</code> ortamına gidiyor. Ortam yoksa GitHub ilk çalıştırmada kendisi oluşturur.</td></tr>
+          <tr><td><code>echo ...</code></td><td>Şimdilik yalnızca bir mesaj yazar; <code>github.ref_name</code> etiketin adıdır (<code>v1.0.0</code>).</td></tr>
+        </tbody>
+      </table></div>
+      <p>Workflow'u commit'leyip <code>main</code>'e gönderin. Sürüm numarası, commit'e takılan bir git <b>etiketidir</b> (tag). Etiketler <code>git push</code> ile gitmez, ayrıca gönderilir:</p>
+      <div class="cmd"><div class="cmd-bar">Terminal<button class="copy" type="button">Kopyala</button></div><pre>git tag v1.0.0
+git push origin v1.0.0</pre></div>
+      <p>Actions'ta önce <b>test</b>, ardından <b>yayin</b> işi çalışır; repo sayfasının sağında <b>Deployments</b> altında <code>yayin</code> ortamı görünür. Ortamın ayarları <b>Settings → Environments</b>'tadır.</p>
+      <h3>Release</h3>
+      <p>GitHub'da repo sayfasının sağındaki <b>Releases</b>'e, sonra <b>Draft a new release</b>'e basın. Etiket olarak <code>v1.0.0</code>'ı seçin, <b>Generate release notes</b> düğmesine basın ve <b>Publish release</b> deyin. GitHub, önceki sürümden bu yana birleşen PR'ları (yazarsız kitap düzeltmesi gibi) kendisi listeler. Release sayfası kodun o hâlini zip olarak da sunar.</p>
+      <div class="note tip"><b>Gelecek hafta.</b> <code>echo</code> satırının yerini uygulamayı sunucuya kuran adımlar alacak. Testlerden geçmeyen kod böylece yayına hiç çıkamaz.</div>
+    </section>
+
+    <section class="step" id="hatalar">
+      <div class="step-head"><span class="num">10</span><h2>Sık karşılaşılan hatalar</h2></div>
+      <p class="time">Başvuru bölümü</p>
+      <details class="err"><summary>Actions sekmesinde hiçbir şey çalışmadı</summary><div class="body"><p>Dosyanın yeri yanlış. Tam olarak <code>.github/workflows/ci.yml</code> olmalı ve <code>.github</code> reponun <b>kökünde</b> durmalı (<code>workflow</code> değil <code>workflows</code>). Ayrıca workflow yalnızca <code>main</code>'e push'ta ve PR'larda çalışır; başka bir dala push ettiyseniz PR açın.</p></div></details>
+      <details class="err"><summary>Invalid workflow file</summary><div class="body"><p>YAML'da girinti hatası var. GitHub satır numarasını söyler; o satırın hizasını yukarıdaki dosyayla karşılaştırın. Sekme kullanmayın.</p></div></details>
+      <details class="err"><summary>ERROR: Could not open requirements file: [Errno 2] No such file or directory: 'requirements.txt'</summary><div class="body"><p>Dosya repoda yok ya da adı farklı. <code>git status</code> ile commit'lenip commit'lenmediğine bakın.</p></div></details>
+      <details class="err"><summary>ERROR: No matching distribution found for flask==3.9.9</summary><div class="body"><p>Böyle bir sürüm yok; numarayı yanlış yazmışsınız. <code>python -m pip list</code> çıktısındaki numarayı kopyalayın.</p></div></details>
+      <details class="err"><summary>ModuleNotFoundError: No module named 'flask'  /  No module named pytest</summary><div class="body"><p>Paket <code>requirements.txt</code>'te yok. Sizde çalışıyor çünkü bilgisayarınızda kurulu; CI makinesi yalnızca dosyada yazanı kurar.</p></div></details>
+      <details class="err"><summary>1 file would be reformatted</summary><div class="body"><p>ruff biçimlendiricisi bir dosyayı farklı yazardı. Kendi bilgisayarınızda <code>python -m ruff format .</code> çalıştırıp commit'leyin. Sizde geçiyor ama CI'da kalıyorsa ruff sürümleriniz farklıdır; <code>requirements.txt</code>'teki numarayı kendinizdekiyle aynı yapın.</p></div></details>
+      <details class="err"><summary>Executable doesn't exist</summary><div class="body"><p>“Tarayıcıyı kur” adımı eksik ya da testlerden sonra geliyor.</p></div></details>
+      <details class="err"><summary>net::ERR_CONNECTION_REFUSED at http://127.0.0.1:5000/</summary><div class="body"><p>Testler başladığında uygulama açık değildi. “Uygulamayı başlat” adımı var mı, testlerden önce mi? Adımın çıktısını açın: uygulama bir hatayla kapanmışsa hata orada yazar.</p></div></details>
+      <details class="err"><summary>jinja2.exceptions.TemplateNotFound: yeni.html</summary><div class="body"><p>Şablon sizde var ama repoda yok. <code>git status</code>'ta “Untracked files” altında görünen dosyaları <code>git add</code> ile ekleyip gönderin.</p></div></details>
+      <details class="err"><summary>New issue'da form çıkmıyor, boş kutu çıkıyor</summary><div class="body"><p>Dosya <code>.github/ISSUE_TEMPLATE/</code> içinde değil ya da henüz <code>main</code>'de değil. Şablonlar yalnızca varsayılan daldan okunur; başka bir dalda duruyorsa birleştirin.</p></div></details>
+      <details class="err"><summary>PR birleşti ama issue kapanmadı</summary><div class="body"><p>Açıklamada <code>Closes #1</code> yok, yanlış numara var ya da anahtar kelime Türkçe yazılmış. Issue'yu elle kapatın; bir dahaki PR'da <code>Closes</code>, <code>Fixes</code> ya da <code>Resolves</code> kullanın.</p></div></details>
+      <details class="err"><summary>Etiketi gönderdim ama yayin işi çalışmadı</summary><div class="body"><p><code>on:</code> kısmında <code>tags: ["v*"]</code> satırı yok ya da etiket <code>v</code> ile başlamıyor. Sıradan push'larda ve PR'larda <code>yayin</code> işinin “skipped” görünmesi ise normaldir.</p></div></details>
+      <details class="err"><summary>Bende geçiyor, CI'da kalıyor</summary><div class="body"><p>CI her seferinde boş bir makinede, boş bir veritabanıyla başlar. Testiniz sizin elle eklediğiniz bir kitaba ya da sizde duran bir dosyaya güveniyorsa CI'da kalır. Testler yalnızca başlangıç kitaplarına ve kendi ekledikleri verilere güvenmeli.</p></div></details>
+    </section>
+
+    <section class="step" id="deneyin">
+      <div class="step-head"><span class="num">11</span><h2>Kendinizi deneyin</h2></div>
+      <p class="time">Proje çalışması</p>
+      <div class="note tip"><b>Repoya alıştırma eklenmedi.</b> Bu bölümdekileri kendi projenizin reposunda yapın.</div>
+      <p>Bütün dosyalar yerleşince projenizin <code>.github</code> klasörü şöyle görünür:</p>
+      <div class="cmd"><div class="cmd-bar">Klasör yapısı<span></span></div><pre>.github/
+├── ISSUE_TEMPLATE/
+│   └── hata-raporu.yml
+├── workflows/
+│   └── ci.yml
+├── dependabot.yml
+└── pull_request_template.md</pre></div>
+      <ol class="plain">
+        <li>Projenize <code>requirements.txt</code>, <code>.gitignore</code> ve <code>.github</code> klasöründeki dört dosyayı ekleyin. Projenizde henüz Playwright testi yoksa “Tarayıcıyı kur” ve “Uygulamayı başlat” adımlarını şimdilik çıkarın; uygulamanız <code>app.py</code> değilse dosya adını değiştirin.</li>
+        <li>README'ye rozeti ekleyin ve yeşil olduğunu görün.</li>
+        <li>Ekip arkadaşınızın bölümünde bir hata arayın ve formla raporlayın. Raporu okuyan kişi, size soru sormadan hatayı yeniden oluşturabiliyor mu?</li>
+        <li>Bir hatayı bir dalda, önce testini yazarak düzeltin; PR'ı <code>Closes #…</code> ile açın, yeşili görüp birleştirin.</li>
+        <li>Projenin şimdiki hâline <code>v0.1.0</code> etiketini verip ilk release'i yayımlayın.</li>
+      </ol>
+    </section>
+
+  </main>
+</div>
+
+<footer>Yazılım Kalite Güvencesi ve Testi · CI 101. Workflow actionlint ile, dependabot.yml GitHub'ın şemasıyla denetlenmiştir; issue şablonu GitHub'ın issue formu şemasıyla denetlenmiştir; workflow'daki komutlar repodan yeni alınmış bir kopyada sırayla çalıştırılarak doğrulanmıştır (Python 3.14; 23 test, düzeltmeyle 24). Hata mesajları gerçek çalıştırmalardan alınmıştır.</footer>
+
+<script>
+(function(){
+  document.querySelectorAll(".copy").forEach(function(btn){
+    btn.addEventListener("click",function(){
+      var pre=btn.closest(".cmd").querySelector("pre");
+      var text=pre.innerText;
+      function done(msg){btn.textContent=msg;setTimeout(function(){btn.textContent="Kopyala"},1600)}
+      function fallback(){var r=document.createRange();r.selectNodeContents(pre);var s=getSelection();s.removeAllRanges();s.addRange(r);done("Seçildi, Ctrl+C")}
+      try{navigator.clipboard.writeText(text).then(function(){done("Kopyalandı")},fallback)}catch(e){fallback()}
+    });
+  });
+  var links=[].slice.call(document.querySelectorAll('#toc a'));
+  var secs=links.map(function(a){return document.querySelector(a.getAttribute('href'))});
+  function spy(){
+    var y=window.scrollY+120, cur=0;
+    secs.forEach(function(s,i){if(s&&s.offsetTop<=y)cur=i});
+    links.forEach(function(a,i){a.classList.toggle('active',i===cur)});
+  }
+  window.addEventListener('scroll',spy,{passive:true}); spy();
+})();
+</script>
+</body>
+</html>
